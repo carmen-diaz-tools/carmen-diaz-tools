@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalize, fit, generate, validate, parse } from '../tools/etiquetas/sku.js';
+import { normalize, compactSize, fit, generate, validate, parse } from '../tools/sku/sku.js';
 
 const dicts = {
   tipos: JSON.parse(readFileSync(new URL('../data/tipos.json', import.meta.url))),
@@ -22,6 +22,27 @@ test('fit rellena con ceros delante y recorta', () => {
   assert.equal(fit('95B', 3, 'end'), '95B');
   assert.equal(fit('XL', 3, 'end'), '0XL');
   assert.equal(fit('M', 3, 'end'), '00M');
+});
+
+test('compactSize agrupa las X repetidas', () => {
+  assert.equal(compactSize('XXL'), '2XL');
+  assert.equal(compactSize('xxxl'), '3XL');
+  assert.equal(compactSize('XXXXL'), '4XL');
+  assert.equal(compactSize('XXS'), '2XS');
+  assert.equal(compactSize('XL'), 'XL');
+  assert.equal(compactSize('XS'), 'XS');
+  assert.equal(compactSize('3XL'), '3XL');
+  assert.equal(compactSize('95B'), '95B');
+  assert.equal(compactSize('M'), 'M');
+});
+
+test('generate: XXL y XXXL dan SKU distintos', () => {
+  const base = { tipo: 'BRA', marca: 'AVE', modelo: 'Lola', color: 'Negro' };
+  assert.equal(generate({ ...base, talla: 'XXL' }, dicts).sku, 'BRA-AVE-00LOLA-2XL-0NEGRO');
+  assert.equal(generate({ ...base, talla: 'XXXL' }, dicts).sku, 'BRA-AVE-00LOLA-3XL-0NEGRO');
+  assert.equal(generate({ ...base, talla: '3XL' }, dicts).sku, 'BRA-AVE-00LOLA-3XL-0NEGRO');
+  assert.equal(generate({ ...base, talla: 'XXS' }, dicts).sku, 'BRA-AVE-00LOLA-2XS-0NEGRO');
+  assert.match(generate({ ...base, talla: 'XXXXXXXXXXL' }, dicts).errores[0], /no cabe/);
 });
 
 test('generate: ejemplo del enunciado', () => {
@@ -88,6 +109,8 @@ test('parse: traduce el SKU a texto claro', () => {
   assert.equal(parse('SUJ-SEL-0MAITE-00M-0NEGRO', dicts).color, 'Negro');
   // 00B viene de 100B: se deja tal cual para no inventar
   assert.equal(parse('SUJ-SEL-0MAITE-00B-0NEGRO', dicts).talla, '00B');
+  assert.equal(parse('BRA-AVE-00LOLA-3XL-0NEGRO', dicts).talla, '3XL');
+  assert.equal(parse('BRA-AVE-00LOLA-2XS-0NEGRO', dicts).talla, '2XS');
   assert.equal(parse('SUJ-SEL', dicts), null);
 });
 

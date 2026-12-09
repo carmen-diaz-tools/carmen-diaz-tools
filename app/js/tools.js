@@ -11,6 +11,12 @@ const ICONO_ETIQUETA = `
     <path d="M10 13l1-1M12 15l2.5-2.5M14 17l1-1"/>
   </svg>`;
 
+const ICONO_SKU = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 5v14M7 5v14M10 5v9M13 5v9M16 5v14M20 5v9"/>
+    <path d="M9.5 18h11"/>
+  </svg>`;
+
 export const TOOLS = [
   {
     id: 'etiquetas',
@@ -18,6 +24,13 @@ export const TOOLS = [
     descripcion: 'Etiquetas con código de barras para la Brother QL-810WC',
     icono: ICONO_ETIQUETA,
     load: () => import('../../tools/etiquetas/etiquetas.js'),
+  },
+  {
+    id: 'sku',
+    nombre: 'Generador de SKU',
+    descripcion: 'Crea el SKU de un producto o explica uno que ya existe',
+    icono: ICONO_SKU,
+    load: () => import('../../tools/sku/generador-sku.js'),
   },
 ];
 

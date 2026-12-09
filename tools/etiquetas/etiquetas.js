@@ -1,28 +1,10 @@
 // Generador de etiquetas: formulario, vista previa y envío a iPrint&Label.
-import { generate, validate, parse, normalize } from './sku.js';
+import { generate, validate, parse } from '../sku/sku.js';
+import { HANDOFF_KEY } from '../sku/generador-sku.js';
+import { OTRO, loadDicts, fillSelects as fillDictSelects, codeFromName, rememberCode, skuExplained } from '../sku/diccionarios.js';
 import { renderLabel, loadLogo, canvasToBlob, parsePrice, ROLLS } from './label-render.js';
 import { load, save } from '../../app/js/storage.js';
-
-const OTRO = '__otro__';
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-async function loadDicts() {
-  const get = async (name) => {
-    try {
-      const r = await fetch(`data/${name}.json`);
-      return r.ok ? await r.json() : {};
-    } catch {
-      return {};
-    }
-  };
-  const [tipos, marcas] = await Promise.all([get('tipos'), get('marcas')]);
-  // Códigos añadidos desde la app en este dispositivo.
-  const extra = load('diccionario-extra', { tipos: {}, marcas: {} });
-  return { tipos: { ...tipos, ...extra.tipos }, marcas: { ...marcas, ...extra.marcas } };
-}
+import { messages, loadStyles, copyWithFeedback } from '../../app/js/ui.js';
 
 // Dígito de control de EAN-8 / EAN-13 / UPC-A.
 function eanValido(code) {
@@ -33,28 +15,9 @@ function eanValido(code) {
   return (10 - (sum % 10)) % 10 === check;
 }
 
-function options(dict, selected) {
-  return Object.entries(dict)
-    .sort((a, b) => a[1].localeCompare(b[1], 'es'))
-    .map(([code, name]) => `<option value="${esc(code)}"${code === selected ? ' selected' : ''}>${esc(name)} (${esc(code)})</option>`)
-    .join('');
-}
-
-function messages(list) {
-  return list.map(([type, text]) => `<span class="${type}">${esc(text)}</span>`).join('');
-}
-
-function loadStyles() {
-  if (document.querySelector('link[data-etiquetas]')) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'tools/etiquetas/etiquetas.css';
-  link.dataset.etiquetas = '';
-  document.head.append(link);
-}
-
 export async function mount(container) {
-  loadStyles();
+  loadStyles('tools/sku/sku.css');
+  loadStyles('tools/etiquetas/etiquetas.css');
   const dicts = await loadDicts();
   const recuerdo = load('ultimo', {});
 
@@ -131,6 +94,7 @@ export async function mount(container) {
                 <div class="campo">
                   <label for="genTalla">Talla</label>
                   <input id="genTalla" autocomplete="off" autocapitalize="characters" placeholder="95B">
+                  <span class="ayuda">XXL se guarda como 2XL, XXXL como 3XL…</span>
                 </div>
                 <div class="campo">
                   <label for="genColor">Color</label>
@@ -206,10 +170,25 @@ export async function mount(container) {
 
   // ---------- Selects de tipo y marca
   function fillSelects() {
-    $('#genTipo').innerHTML = `<option value="">Elige…</option>${options(dicts.tipos, state.gen.tipo)}<option value="${OTRO}">Otro…</option>`;
-    $('#genMarca').innerHTML = `<option value="">Elige…</option>${options(dicts.marcas, state.gen.marca)}<option value="${OTRO}">Otra…</option>`;
-    if (state.gen.tipo && !(state.gen.tipo in dicts.tipos)) state.gen.tipo = '';
-    if (state.gen.marca && !(state.gen.marca in dicts.marcas)) state.gen.marca = '';
+    fillDictSelects($('#genTipo'), $('#genMarca'), dicts, state.gen);
+  }
+  // Si se viene del generador de SKU ("Hacer etiqueta con este SKU"), se
+  // rellena el paso 1 con lo que se hizo allí.
+  const traspaso = load(HANDOFF_KEY, null);
+  if (traspaso) {
+    save(HANDOFF_KEY, null);
+    state.tieneCodigo = 'no';
+    if (traspaso.origen === 'manual') {
+      state.origen = 'manual';
+      state.skuManual = traspaso.sku ?? '';
+      $('#skuManual').value = state.skuManual;
+    } else {
+      state.origen = 'generar';
+      Object.assign(state.gen, traspaso.gen);
+      $('#genModelo').value = state.gen.modelo;
+      $('#genTalla').value = state.gen.talla;
+      $('#genColor').value = state.gen.color;
+    }
   }
   fillSelects();
 
@@ -305,13 +284,7 @@ export async function mount(container) {
     box.hidden = !sku;
     if (!sku) return;
     $('[data-sku-texto]').textContent = sku;
-    const p = parse(sku, dicts);
-    $('[data-sku-claro]').innerHTML = p ? `
-      <div><dt>Tipo</dt><dd>${esc(p.tipo.nombre ?? p.tipo.codigo)}</dd></div>
-      <div><dt>Marca</dt><dd>${esc(p.marca.nombre ?? p.marca.codigo)}</dd></div>
-      <div><dt>Modelo</dt><dd>${esc(p.modelo)}</dd></div>
-      <div><dt>Talla</dt><dd>${esc(p.talla)}</dd></div>
-      <div><dt>Color</dt><dd>${esc(p.color)}</dd></div>` : '';
+    $('[data-sku-claro]').innerHTML = skuExplained(sku, dicts);
   }
 
   let listo = false;
@@ -368,14 +341,7 @@ export async function mount(container) {
       return;
     }
     if (ev.target.closest('[data-copiar]')) {
-      const btn = ev.target.closest('[data-copiar]');
-      try {
-        await navigator.clipboard.writeText($('[data-sku-texto]').textContent);
-        btn.textContent = 'Copiado';
-      } catch {
-        btn.textContent = 'No se pudo copiar';
-      }
-      setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+      await copyWithFeedback(ev.target.closest('[data-copiar]'), $('[data-sku-texto]').textContent);
       return;
     }
     if (ev.target.closest('[data-generar]')) generar();
@@ -390,19 +356,19 @@ export async function mount(container) {
   bind('#nuevoTipoNombre', (v) => {
     state.nuevoTipo.nombre = v;
     if (!$('#nuevoTipoCodigo').dataset.tocado) {
-      state.nuevoTipo.codigo = normalize(v).slice(0, 3);
+      state.nuevoTipo.codigo = codeFromName(v);
       $('#nuevoTipoCodigo').value = state.nuevoTipo.codigo;
     }
   });
-  bind('#nuevoTipoCodigo', (v) => { state.nuevoTipo.codigo = normalize(v).slice(0, 3); $('#nuevoTipoCodigo').dataset.tocado = '1'; });
+  bind('#nuevoTipoCodigo', (v) => { state.nuevoTipo.codigo = codeFromName(v); $('#nuevoTipoCodigo').dataset.tocado = '1'; });
   bind('#nuevaMarcaNombre', (v) => {
     state.nuevaMarca.nombre = v;
     if (!$('#nuevaMarcaCodigo').dataset.tocado) {
-      state.nuevaMarca.codigo = normalize(v).slice(0, 3);
+      state.nuevaMarca.codigo = codeFromName(v);
       $('#nuevaMarcaCodigo').value = state.nuevaMarca.codigo;
     }
   });
-  bind('#nuevaMarcaCodigo', (v) => { state.nuevaMarca.codigo = normalize(v).slice(0, 3); $('#nuevaMarcaCodigo').dataset.tocado = '1'; });
+  bind('#nuevaMarcaCodigo', (v) => { state.nuevaMarca.codigo = codeFromName(v); $('#nuevaMarcaCodigo').dataset.tocado = '1'; });
   $('#genTipo').addEventListener('change', (e) => { state.gen.tipo = e.target.value; update(); });
   $('#genMarca').addEventListener('change', (e) => { state.gen.marca = e.target.value; update(); });
 
@@ -417,24 +383,16 @@ export async function mount(container) {
 
   // Guarda en este dispositivo los tipos o marcas nuevos para la próxima vez.
   function recordarNuevos() {
-    const extra = load('diccionario-extra', { tipos: {}, marcas: {} });
     let cambia = false;
-    if (state.gen.tipo === OTRO && state.nuevoTipo.codigo.length === 3) {
-      extra.tipos[state.nuevoTipo.codigo] = state.nuevoTipo.nombre.trim() || state.nuevoTipo.codigo;
-      dicts.tipos[state.nuevoTipo.codigo] = extra.tipos[state.nuevoTipo.codigo];
+    if (state.gen.tipo === OTRO && rememberCode(dicts, 'tipos', state.nuevoTipo.codigo, state.nuevoTipo.nombre)) {
       state.gen.tipo = state.nuevoTipo.codigo;
       cambia = true;
     }
-    if (state.gen.marca === OTRO && state.nuevaMarca.codigo.length === 3) {
-      extra.marcas[state.nuevaMarca.codigo] = state.nuevaMarca.nombre.trim() || state.nuevaMarca.codigo;
-      dicts.marcas[state.nuevaMarca.codigo] = extra.marcas[state.nuevaMarca.codigo];
+    if (state.gen.marca === OTRO && rememberCode(dicts, 'marcas', state.nuevaMarca.codigo, state.nuevaMarca.nombre)) {
       state.gen.marca = state.nuevaMarca.codigo;
       cambia = true;
     }
-    if (cambia) {
-      save('diccionario-extra', extra);
-      fillSelects();
-    }
+    if (cambia) fillSelects();
     if (state.tieneCodigo === 'no' && state.origen === 'generar') {
       save('ultimo', { tipo: state.gen.tipo, marca: state.gen.marca });
     }

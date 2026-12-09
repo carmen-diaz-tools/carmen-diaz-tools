@@ -6,6 +6,8 @@
 // - Si falta longitud se rellena con 0 por delante (MAITE -> 0MAITE).
 // - Si sobra, la talla se queda con el final (100B -> 00B) y el resto con el
 //   principio (ANTONELA -> ANTONE).
+// - Las X repetidas de la talla se agrupan con un número para que quepa en 3
+//   (XXL -> 2XL, XXXL -> 3XL, XXS -> 2XS). Así XXL y XXXL no se confunden.
 //
 // Los SKU antiguos (SUJ-SEL-BLA-90C-BLA) tienen otras longitudes, así que un
 // SKU nuevo nunca puede coincidir con uno antiguo.
@@ -22,7 +24,12 @@ const NEW_FORMAT = /^[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{6}-[A-Z0-9]{3}-[A-Z0-9]{6}
 const OLD_FORMAT = /^[A-Z0-9]+(-[A-Z0-9]+){4}$/;
 
 // Tallas de letras: al leer un SKU se les quitan los ceros de relleno (00M -> M).
-const LETTER_SIZES = new Set(['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL', 'P', 'G', 'EG', 'XEG', 'UNI']);
+// XXL se mantiene para leer SKU generados antes de agrupar las X.
+const LETTER_SIZES = new Set(['XS', 'S', 'M', 'L', 'XL', 'XXL', 'P', 'G', 'EG', 'XEG', 'UNI']);
+
+function isLetterSize(v) {
+  return LETTER_SIZES.has(v) || /^[2-9]X[SL]$/.test(v);
+}
 
 export function normalize(value) {
   return String(value ?? '')
@@ -30,6 +37,13 @@ export function normalize(value) {
     .replace(/[̀-ͯ]/g, '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
+}
+
+// Agrupa las X repetidas de una talla: XXL -> 2XL, XXXL -> 3XL, XXXXS -> 4XS.
+export function compactSize(value) {
+  const v = normalize(value);
+  const m = v.match(/^(X{2,})([SL])$/);
+  return m ? `${m[1].length}X${m[2]}` : v;
 }
 
 export function fit(value, length, keep = 'start') {
@@ -46,9 +60,13 @@ export function generate(datos, dicts = {}) {
   const piezas = [];
 
   for (const part of PARTS) {
-    const raw = normalize(datos?.[part.key]);
+    const raw = part.key === 'talla' ? compactSize(datos?.[part.key]) : normalize(datos?.[part.key]);
     if (!raw) {
       errores.push(`Falta ${part.label.toLowerCase()}`);
+      continue;
+    }
+    if (part.key === 'talla' && /^\d+X[SL]$/.test(raw) && raw.length > 3) {
+      errores.push(`La talla ${raw} no cabe en 3 caracteres`);
       continue;
     }
     if ((part.key === 'tipo' || part.key === 'marca') && raw.length !== 3) {
@@ -115,7 +133,7 @@ export function parse(sku, dicts = {}) {
     tipo: { codigo: tipo, nombre: dicts.tipos?.[tipo] ?? null },
     marca: { codigo: marca, nombre: dicts.marcas?.[marca] ?? null },
     modelo: capitalize(stripPadding(modelo)),
-    talla: LETTER_SIZES.has(tallaLimpia) ? tallaLimpia : talla,
+    talla: isLetterSize(tallaLimpia) ? tallaLimpia : talla,
     color: capitalize(stripPadding(color)),
   };
 }
