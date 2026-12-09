@@ -3,7 +3,7 @@
 // sin internet se usa la copia guardada.
 // Si añades archivos nuevos, inclúyelos en ASSETS y sube VERSION.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `cd-tools-${VERSION}`;
 
 const ASSETS = [
@@ -16,14 +16,22 @@ const ASSETS = [
   'app/js/pin.js',
   'app/js/storage.js',
   'app/js/tools.js',
+  'app/js/ui.js',
+  'tools/sku/sku.js',
+  'tools/sku/sku.css',
+  'tools/sku/diccionarios.js',
+  'tools/sku/generador-sku.js',
   'tools/etiquetas/etiquetas.js',
   'tools/etiquetas/etiquetas.css',
-  'tools/etiquetas/sku.js',
   'tools/etiquetas/code128.js',
   'tools/etiquetas/label-render.js',
   'tools/etiquetas/logo.js',
   'data/tipos.json',
   'data/marcas.json',
+  'assets/logo/logo-color.png',
+  'assets/icons/favicon.ico',
+  'assets/icons/favicon-16.png',
+  'assets/icons/favicon-32.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/apple-touch-icon.png',

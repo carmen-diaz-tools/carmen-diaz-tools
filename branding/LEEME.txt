@@ -1,0 +1,20 @@
+LOGOS - Lencería Carmen Díaz
+
+1_Logo_impresion
+- logo_color_transparente.png : logo a color, fondo transparente (alta resolución)
+- logo_color_fondo_blanco.jpg : el mismo con fondo blanco
+- logo_color_imprenta.pdf      : para mandar a imprenta / copistería
+- sello_circular_color_1024.png: el sello redondo (diseño de la pegatina de 60 mm)
+
+2_App  (iconos de la app, con el diseño del sello circular)
+- icon-1024 / 512 / 192.png       : icono normal
+- icon-maskable-512 / 192.png     : para Android (con margen de seguridad)
+- apple-touch-icon.png (180 px)   : para iPhone/iPad
+- favicon.ico + favicon-16/32/48  : pestaña del navegador. A ese tamaño el sello
+                                    no se lee, así que usan solo el dibujo (igual que la web)
+- head.html y manifest-iconos.json: líneas listas para pegar en la app
+
+3_Laser  (solo negro, sin grises: para etiquetas en impresora láser o térmica)
+- laser_logo_simplificado_negro : solo "Lencería Carmen Díaz" con el corazón -> etiquetas pequeñas
+- laser_logo_completo_negro     : con el dibujo de la lencería -> etiquetas grandes
+  Cada uno en PNG transparente, PNG con fondo blanco y PDF (600 ppp).

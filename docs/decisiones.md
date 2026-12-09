@@ -20,6 +20,12 @@ Es el área de impresión de la DK-11209 (62 × 29 mm) a 300 ppp, según la tabl
 ## Formato del SKU
 `TIPO(3)-MARCA(3)-MODELO(6)-TALLA(3)-COLOR(6)`. Las longitudes son distintas a las del formato antiguo, así que un SKU nuevo no puede chocar con uno existente.
 
+## Logo e iconos
+Salen de `branding/` con `scripts/build-assets.ps1`. En la etiqueta va el logo láser **simplificado** (solo texto y corazón), que la guía de marca recomienda para etiquetas pequeñas; el dibujo de la lencería no se distingue a 62 × 29 mm. El precio es lo más grande de la etiqueta y se reduce solo si no cabe junto al logo.
+
+## Generador de SKU separado
+Es la misma lógica que el paso 1 del generador de etiquetas (`tools/sku/`), pero como herramienta propia, para dar de alta productos en Shopify sin imprimir nada. Desde ahí se puede pasar al generador de etiquetas con el SKU ya puesto.
+
 ## Pendiente
 - Confirmar con la impresora cómo trata iPrint&Label la imagen compartida: escala y rojo en DK-22251.
 - Confirmar la lectura con cámara de un SKU de 25 caracteres. Si falla, valorar un código de barras más corto, lo que obligaría a cambiar lo que se pone en Shopify.

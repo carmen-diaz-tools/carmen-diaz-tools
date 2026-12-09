@@ -13,7 +13,7 @@ function renderHome() {
   document.title = 'Carmen Díaz · Herramientas';
   root.innerHTML = `
     <header class="topbar">
-      <h1><span class="marca">Carmen Díaz</span></h1>
+      <h1><img class="logo" src="assets/logo/logo-color.png" alt="Lencería Carmen Díaz" width="640" height="279"></h1>
       <button type="button" class="btn btn-icono" data-salir aria-label="Bloquear">Salir</button>
     </header>
     <main class="page">

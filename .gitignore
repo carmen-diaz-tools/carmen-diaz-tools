@@ -24,3 +24,8 @@ npm-debug.log*
 # Temporales
 tmp/
 *.tmp
+
+# Branding: solo se suben los PNG (los usa scripts/build-assets.ps1).
+# Los PDF y el JPG de imprenta se quedan en local.
+branding/**/*.pdf
+branding/**/*.jpg

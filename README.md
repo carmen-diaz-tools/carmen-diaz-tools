@@ -5,6 +5,7 @@ App para el día a día de **Lencería Carmen Díaz** (Valdemoro). Complementa a
 Herramientas:
 
 - **Generador de etiquetas** para la impresora Brother QL-810WC.
+- **Generador de SKU**: crea el SKU de un producto para darlo de alta en Shopify, o explica qué significa uno que ya existe. Con **Hacer etiqueta con este SKU** pasa directamente al generador de etiquetas.
 
 ---
 
@@ -100,6 +101,8 @@ Para añadirlo para todos, edita en GitHub [`data/tipos.json`](data/tipos.json) 
 | Talla | 3 | ceros delante (`XL` → `0XL`) | se queda el final (`100B` → `00B`) |
 | Color | 6 | ceros delante (`ROSE` → `00ROSE`) | se corta el final (`AZUL ELÉCTRICO` → `AZULEL`) |
 
+En las tallas de letras, las X repetidas se escriben con un número: `XXL` → `2XL`, `XXXL` → `3XL`, `XXXXL` → `4XL`, `XXS` → `2XS`. Puedes escribir `XXXL` o `3XL`, que el SKU sale igual. En la etiqueta se imprime la talla tal como la escribas.
+
 Se quitan tildes y espacios. Los SKU antiguos (`SUJ-SEL-BLA-90C-BLA`) siguen valiendo: la app avisa, pero los imprime. Un SKU nuevo nunca coincide con uno antiguo, porque tienen longitudes distintas.
 
 ---
@@ -111,7 +114,7 @@ Se quitan tildes y espacios. Los SKU antiguos (`SUJ-SEL-BLA-90C-BLA`) siguen val
 - `npm test` → tests del Code 128 y del SKU.
 - `PIN=xxxxxx node scripts/screenshots.js` (con el servidor arrancado) → prueba de extremo a extremo en Edge sin ventana y capturas en `docs/capturas/`.
 - Cambiar el PIN: `node scripts/pin-hash.js 123456` y pega el resultado en [`app/js/config.js`](app/js/config.js).
-- Regenerar logo e iconos: `powershell -File scripts/build-assets.ps1 -Logo "ruta\Logo Tienda.png"`.
+- Regenerar logo e iconos desde la carpeta [`branding/`](branding/LEEME.txt): `powershell -ExecutionPolicy Bypass -File scripts/build-assets.ps1`.
 - Añadir una herramienta: ver [`app/js/tools.js`](app/js/tools.js).
 - Decisiones de diseño: [`docs/decisiones.md`](docs/decisiones.md).
 

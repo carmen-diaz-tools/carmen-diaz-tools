@@ -93,46 +93,63 @@ export function renderLabel(canvas, datos, logo) {
   const precioOferta = parsePrice(datos.precioOferta);
 
   // --- Logo
-  if (logo) ctx.drawImage(logo, MARGIN, 6, LOGO_WIDTH, LOGO_HEIGHT);
+  if (logo) ctx.drawImage(logo, MARGIN, 4, LOGO_WIDTH, LOGO_HEIGHT);
 
-  // --- Precio (arriba a la derecha)
+  // --- Precio (arriba a la derecha). Lo más grande de la etiqueta: si no cabe
+  // junto al logo, se reduce lo justo.
   const right = WIDTH - MARGIN;
+  const maxPriceW = right - (MARGIN + LOGO_WIDTH + 16);
   if (oferta && precioOferta !== null) {
-    ctx.font = `bold 50px ${FONT}`;
+    const ahora = formatPrice(precioOferta);
+    const antes = precio !== null ? formatPrice(precio) : '';
+    let size = 68;
+    const widths = (s) => {
+      ctx.font = `bold ${s}px ${FONT}`;
+      const a = ctx.measureText(ahora).width;
+      ctx.font = `${Math.round(s * 0.5)}px ${FONT}`;
+      const b = antes ? ctx.measureText(antes).width + 12 : 0;
+      return { a, b };
+    };
+    let w = widths(size);
+    while (size > 40 && w.a + w.b > maxPriceW) w = widths(--size);
+
+    ctx.font = `bold ${size}px ${FONT}`;
     ctx.fillStyle = RED;
     ctx.textAlign = 'right';
-    const ahora = formatPrice(precioOferta);
-    ctx.fillText(ahora, right, 54);
-    const ahoraW = ctx.measureText(ahora).width;
+    ctx.fillText(ahora, right, 68);
 
-    if (precio !== null) {
-      ctx.font = `28px ${FONT}`;
+    if (antes) {
+      const small = Math.round(size * 0.5);
+      ctx.font = `${small}px ${FONT}`;
       ctx.fillStyle = BLACK;
-      const antes = formatPrice(precio);
-      const antesRight = right - ahoraW - 14;
-      ctx.fillText(antes, antesRight, 50);
-      const w = ctx.measureText(antes).width;
-      ctx.fillRect(Math.round(antesRight - w - 2), 39, Math.round(w + 4), 3);
+      const antesRight = right - w.a - 12;
+      ctx.fillText(antes, antesRight, 66);
+      const aw = ctx.measureText(antes).width;
+      const lineY = Math.round(66 - small * 0.36);
+      ctx.fillRect(Math.round(antesRight - aw - 2), lineY, Math.round(aw + 4), 3);
     }
   } else if (precio !== null) {
-    ctx.font = `bold 46px ${FONT}`;
+    const texto = formatPrice(precio);
+    let size = 72;
+    ctx.font = `bold ${size}px ${FONT}`;
+    while (size > 40 && ctx.measureText(texto).width > maxPriceW) ctx.font = `bold ${--size}px ${FONT}`;
     ctx.fillStyle = BLACK;
     ctx.textAlign = 'right';
-    ctx.fillText(formatPrice(precio), right, 52);
+    ctx.fillText(texto, right, 68);
   }
 
   // --- Nombre y talla · color
   ctx.textAlign = 'left';
   ctx.fillStyle = BLACK;
   ctx.font = `bold 30px ${FONT}`;
-  ctx.fillText(fitText(ctx, String(datos.nombre ?? '').trim(), WIDTH - 2 * MARGIN), MARGIN, 102);
+  ctx.fillText(fitText(ctx, String(datos.nombre ?? '').trim(), WIDTH - 2 * MARGIN), MARGIN, 106);
 
   const detalle = [
     datos.talla ? `Talla ${String(datos.talla).trim()}` : '',
     String(datos.color ?? '').trim(),
   ].filter(Boolean).join(' · ');
   ctx.font = `26px ${FONT}`;
-  ctx.fillText(fitText(ctx, detalle, WIDTH - 2 * MARGIN), MARGIN, 134);
+  ctx.fillText(fitText(ctx, detalle, WIDTH - 2 * MARGIN), MARGIN, 137);
 
   // --- Código de barras
   const codigo = String(datos.codigo ?? '').trim();

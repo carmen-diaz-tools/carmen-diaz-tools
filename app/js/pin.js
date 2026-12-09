@@ -23,7 +23,7 @@ export function askPin(root) {
   return new Promise((resolve) => {
     root.innerHTML = `
       <main class="pin">
-        <img src="assets/icons/icon-192.png" alt="" width="120" height="120">
+        <img src="assets/icons/icon-512.png" alt="" width="160" height="160">
         <div>
           <h1>Lencería Carmen Díaz</h1>
           <p class="ayuda">Introduce el código para entrar</p>
