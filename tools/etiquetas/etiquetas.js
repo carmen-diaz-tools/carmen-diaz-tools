@@ -1,7 +1,7 @@
 // Generador de etiquetas: formulario, vista previa y envío a iPrint&Label.
 import { generate, validate, parse } from '../sku/sku.js';
 import { HANDOFF_KEY } from '../sku/generador-sku.js';
-import { OTRO, loadDicts, fillSelects as fillDictSelects, newCodeHtml, setupNewCode, newCodeProblem, skuExplained } from '../sku/diccionarios.js';
+import { OTRO, loadDicts, fillSelects as fillDictSelects, newCodeHtml, setupNewCode, newCodeProblem, enhanceDictSelects, skuExplained } from '../sku/diccionarios.js';
 import { normalize } from '../sku/sku.js';
 import { renderLabel, loadLogo, canvasToBlob, parsePrice, ROLLS } from './label-render.js';
 import { load, save } from '../../app/js/storage.js';
@@ -358,7 +358,9 @@ export async function mount(container) {
   bind('#genModelo', (v) => { state.gen.modelo = v; });
   bind('#genTalla', (v) => { state.gen.talla = v; });
   bind('#genColor', (v) => { state.gen.color = v; });
-  const commitNuevos = setupNewCode({ container, state, dicts, refresh: () => { fillSelects(); update(); } });
+  const refrescarListas = () => { fillSelects(); update(); };
+  const commitNuevos = setupNewCode({ container, state, dicts, refresh: refrescarListas });
+  enhanceDictSelects({ container, state, dicts, refresh: refrescarListas });
   $('#genTipo').addEventListener('change', (e) => { state.gen.tipo = e.target.value; update(); });
   $('#genMarca').addEventListener('change', (e) => { state.gen.marca = e.target.value; update(); });
 

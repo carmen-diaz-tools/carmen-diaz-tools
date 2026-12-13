@@ -47,4 +47,6 @@ Los tipos y marcas que ya se hubieran añadido en un móvil antes de conectarlo 
 
 ## Corregir o borrar un tipo o una marca
 
-Desde la app solo se puede añadir, para que nadie cambie un código que ya está en Shopify. Para corregir algo: **Table Editor** → `diccionario`, y edita o borra la fila.
+Desde la app se puede añadir y eliminar (manteniendo pulsado en el desplegable), pero no cambiar un código o un nombre, para que nadie pise un código que ya está en Shopify. Para corregir un nombre: eliminarlo y volver a añadirlo, o **Table Editor** → `diccionario`.
+
+La lista completa (también los tipos y marcas de siempre) vive en esta tabla. `data/tipos.json` y `data/marcas.json` solo se usan en un móvil que nunca se ha conectado.

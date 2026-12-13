@@ -91,7 +91,9 @@ En el desplegable de tipo o marca elige **Otro…**, escribe el nombre (por ejem
 - Si no está conectado, se queda **solo en ese móvil**. En el inicio sale un aviso con el botón **Conectar**.
 - La app no deja usar un código que ya es de otro tipo (por ejemplo `BRA` es Braga), ni repetir un nombre que ya está en la lista.
 
-Desde la app solo se puede añadir. Para corregir o borrar uno, ver [`docs/supabase.md`](docs/supabase.md).
+**Eliminar uno:** abre el desplegable de tipo o de marca y **mantén pulsado** el que quieras quitar. La app pregunta *«¿Quiere eliminar la marca…?»*; con **Sí** desaparece de la lista de todos los móviles y con **No** no pasa nada. Hace falta tener el móvil conectado con la tienda e internet.
+
+Eliminar un tipo o una marca no cambia los SKU que ya están en Shopify: solo deja de salir en la lista. Para cambiar el nombre de uno, elimínalo y vuelve a añadirlo con el mismo código.
 
 ## 6. Reglas del SKU
 

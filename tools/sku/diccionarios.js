@@ -1,18 +1,22 @@
-// Diccionarios de tipos y marcas para el SKU. Se juntan tres fuentes:
-//  1. data/tipos.json y data/marcas.json (los del repo),
-//  2. la lista compartida en Supabase (copia guardada en el móvil para usarla
-//     sin conexión),
-//  3. lo añadido en este móvil que aún no se ha podido compartir (sin conexión
-//     o móvil sin conectar). Se sube solo en cuanto se pueda.
+// Diccionarios de tipos y marcas para el SKU:
+//  - La lista compartida en Supabase es la que manda (se guarda una copia en
+//    el móvil para usarla sin conexión). Desde ahí se añade y se elimina.
+//  - data/tipos.json y data/marcas.json solo se usan en un móvil que nunca se
+//    ha conectado con la tienda.
+//  - Encima, lo añadido en este móvil que aún no se ha podido compartir (sin
+//    conexión o móvil sin conectar). Se sube solo en cuanto se pueda.
 import { load, save } from '../../app/js/storage.js';
 import { esc } from '../../app/js/ui.js';
 import { isConfigured, hasSession, rest } from '../../app/js/supabase.js';
 import { normalize, parse } from './sku.js';
+import { enhanceSelect } from './selector.js';
 
 // Valor del desplegable para "Otro tipo" / "Otra marca".
 export const OTRO = '__otro__';
 
-const COMPARTIDO = 'diccionario-compartido';
+// v2: desde que la lista inicial vive en Supabase. Las copias anteriores solo
+// tenían lo añadido desde la app y no sirven como lista completa.
+const COMPARTIDO = 'diccionario-compartido-v2';
 const PENDIENTE = 'diccionario-extra';
 const empty = () => ({ tipos: {}, marcas: {} });
 
@@ -56,11 +60,11 @@ export async function loadDicts() {
     }
   };
   const [[tipos, marcas]] = await Promise.all([Promise.all([get('tipos'), get('marcas')]), sync()]);
-  const compartido = load(COMPARTIDO, empty());
+  const base = load(COMPARTIDO, null) ?? { tipos, marcas };
   const pendiente = load(PENDIENTE, empty());
   return {
-    tipos: { ...tipos, ...compartido.tipos, ...pendiente.tipos },
-    marcas: { ...marcas, ...compartido.marcas, ...pendiente.marcas },
+    tipos: { ...base.tipos, ...pendiente.tipos },
+    marcas: { ...base.marcas, ...pendiente.marcas },
   };
 }
 
@@ -127,10 +131,14 @@ export async function addCode(dicts, lista, codigoRaw, nombreRaw) {
   };
   try {
     await rest('diccionario', { method: 'POST', body: { lista, codigo, nombre } });
-    quitarPendiente();
-    const c = load(COMPARTIDO, empty());
-    c[lista][codigo] = nombre;
-    save(COMPARTIDO, c);
+    // Si aún no hay copia de la lista compartida, se deja también como
+    // pendiente para no perderlo sin conexión; la próxima sincronización lo limpia.
+    const c = load(COMPARTIDO, null);
+    if (c) {
+      quitarPendiente();
+      c[lista][codigo] = nombre;
+      save(COMPARTIDO, c);
+    }
     return { ok: true, codigo, compartido: true };
   } catch (err) {
     if (err.status === 409) {
@@ -141,6 +149,36 @@ export async function addCode(dicts, lista, codigoRaw, nombreRaw) {
     // Sin conexión u otro fallo: se queda pendiente en este móvil.
     return { ok: true, codigo, compartido: false };
   }
+}
+
+// Elimina un tipo o una marca de la lista (de todos los móviles si es de la
+// lista compartida). Devuelve { ok, error }.
+export async function removeCode(dicts, lista, codigo) {
+  const pendiente = load(PENDIENTE, empty());
+  const soloAqui = pendiente[lista][codigo] !== undefined;
+
+  if (connected()) {
+    // Se borra en el servidor siempre (aunque estuviera pendiente: puede que ya
+    // se hubiera subido), para que no vuelva en la siguiente sincronización.
+    try {
+      await rest(`diccionario?lista=eq.${lista}&codigo=eq.${encodeURIComponent(codigo)}`, { method: 'DELETE', returnRows: true });
+    } catch (err) {
+      return { ok: false, error: err.status ? `No se ha podido eliminar (${err.message}).` : 'No se ha podido eliminar: no hay conexión. Inténtalo de nuevo con internet.' };
+    }
+    const compartido = load(COMPARTIDO, null);
+    if (compartido) {
+      delete compartido[lista][codigo];
+      save(COMPARTIDO, compartido);
+    }
+  } else if (!soloAqui) {
+    return { ok: false, error: 'Para eliminarlo de la lista de todos, conecta este móvil con la tienda (botón Conectar en el inicio).' };
+  }
+  if (soloAqui) {
+    delete pendiente[lista][codigo];
+    save(PENDIENTE, pendiente);
+  }
+  delete dicts[lista][codigo];
+  return { ok: true };
 }
 
 function addedMessage(nombre, r) {
@@ -257,4 +295,29 @@ export function skuExplained(sku, dicts) {
     <div><dt>Modelo</dt><dd>${esc(p.modelo)}</dd></div>
     <div><dt>Talla</dt><dd>${esc(p.talla)}</dd></div>
     <div><dt>Color</dt><dd>${esc(p.color)}</dd></div>` : '';
+}
+
+// Cambia los desplegables de tipo y marca por el selector propio, que deja
+// eliminar una opción manteniéndola pulsada. state.gen guarda lo elegido;
+// refresh() vuelve a pintar los desplegables y el formulario.
+export function enhanceDictSelects({ container, state, dicts, refresh }) {
+  const partes = [
+    { select: container.querySelector('#genTipo'), lista: 'tipos', key: 'tipo', titulo: 'Tipo de producto', que: 'el tipo de producto' },
+    { select: container.querySelector('#genMarca'), lista: 'marcas', key: 'marca', titulo: 'Marca', que: 'la marca' },
+  ];
+  for (const p of partes) {
+    enhanceSelect(p.select, {
+      titulo: p.titulo,
+      canDelete: (value) => value !== '' && value !== OTRO,
+      deleteQuestion: (value) => `¿Quiere eliminar ${p.que} ${dicts[p.lista][value] ?? value}?`,
+      onDelete: async (value) => {
+        const r = await removeCode(dicts, p.lista, value);
+        if (r.ok) {
+          if (state.gen[p.key] === value) state.gen[p.key] = '';
+          refresh();
+        }
+        return r;
+      },
+    });
+  }
 }

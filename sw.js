@@ -3,7 +3,7 @@
 // sin internet se usa la copia guardada.
 // Si añades archivos nuevos, inclúyelos en ASSETS y sube VERSION.
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `cd-tools-${VERSION}`;
 
 const ASSETS = [
@@ -22,6 +22,7 @@ const ASSETS = [
   'tools/sku/sku.js',
   'tools/sku/sku.css',
   'tools/sku/diccionarios.js',
+  'tools/sku/selector.js',
   'tools/sku/generador-sku.js',
   'tools/etiquetas/etiquetas.js',
   'tools/etiquetas/etiquetas.css',

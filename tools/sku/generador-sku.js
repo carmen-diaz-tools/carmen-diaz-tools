@@ -2,7 +2,7 @@
 // o explica uno que ya existe. Es la misma lógica que usa el generador de
 // etiquetas, pero por separado, para dar de alta productos en Shopify.
 import { generate, validate } from './sku.js';
-import { OTRO, loadDicts, fillSelects, newCodeHtml, setupNewCode, newCodeProblem, skuExplained } from './diccionarios.js';
+import { OTRO, loadDicts, fillSelects, newCodeHtml, setupNewCode, newCodeProblem, enhanceDictSelects, skuExplained } from './diccionarios.js';
 import { normalize } from './sku.js';
 import { load, save } from '../../app/js/storage.js';
 import { messages, loadStyles, copyWithFeedback } from '../../app/js/ui.js';
@@ -118,10 +118,9 @@ export async function mount(container) {
     $('[data-sku-claro]').innerHTML = sku ? skuExplained(sku, dicts) : '';
   }
 
-  const commitNuevos = setupNewCode({
-    container, state, dicts,
-    refresh: () => { fillSelects($('#genTipo'), $('#genMarca'), dicts, state.gen); update(); },
-  });
+  const refrescarListas = () => { fillSelects($('#genTipo'), $('#genMarca'), dicts, state.gen); update(); };
+  const commitNuevos = setupNewCode({ container, state, dicts, refresh: refrescarListas });
+  enhanceDictSelects({ container, state, dicts, refresh: refrescarListas });
 
   // Añade a la lista los tipos o marcas nuevos y recuerda los últimos usados.
   function recordar() {

@@ -81,7 +81,8 @@ async function accessToken() {
 }
 
 // rest('diccionario?select=*') / rest('diccionario', { method: 'POST', body })
-export async function rest(path, { method = 'GET', body } = {}) {
+// returnRows: en POST/DELETE devuelve las filas afectadas (para saber si había algo).
+export async function rest(path, { method = 'GET', body, returnRows = false } = {}) {
   const token = await accessToken();
   return request(`${SUPABASE_URL}/rest/v1/${path}`, {
     method,
@@ -89,7 +90,7 @@ export async function rest(path, { method = 'GET', body } = {}) {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      ...(method === 'GET' ? {} : { Prefer: 'return=minimal' }),
+      ...(method === 'GET' ? {} : { Prefer: returnRows ? 'return=representation' : 'return=minimal' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
