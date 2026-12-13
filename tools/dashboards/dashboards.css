@@ -1,0 +1,112 @@
+/* Dashboards: superficie blanca (tarjeta), textos con los tonos de la app,
+   rejilla recesiva y color solo en las marcas de datos. */
+
+.dashboards { display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------- Filtros (una fila encima de todo; periodo primero) */
+.dash-filtros { gap: 12px; }
+.dash-chips { gap: 6px; }
+.dash-chips .chip { min-height: 40px; padding: 0 14px; font-size: .9rem; }
+.dash-estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dash-recargar { min-height: 40px; padding: 0 14px; font-size: .9rem; }
+
+/* ---------- Paneles */
+.dash-paneles { display: grid; gap: 16px; transition: opacity .2s; }
+.dash-paneles.cargando { opacity: .45; pointer-events: none; }
+.dash-seccion { gap: 12px; min-width: 0; }
+.dash-cabecera h2 { margin: 0; font-size: 1.1rem; }
+.dash-cabecera .ayuda { display: block; margin-top: 2px; }
+.dash-cuerpo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dash-subtitulo { margin: 6px 0 0; font-size: .9rem; font-weight: 600; color: var(--suave); }
+.dash-vacio { margin: 0; color: var(--suave); font-size: .9rem; }
+.dash-dos { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); min-width: 0; }
+.dash-dos > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.dash-grafica { width: 100%; min-width: 0; }
+.dash-mas { align-self: flex-start; min-height: 40px; font-size: .9rem; }
+
+/* ---------- Cifras */
+.dash-cifras { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.dash-cifra {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+.dash-cifra-titulo { font-size: .8rem; color: var(--suave); font-weight: 600; }
+.dash-cifra-valor { font-size: 1.45rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.dash-delta { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.dash-delta.sube { color: #2a6b45; }
+.dash-delta.baja { color: var(--error); }
+.dash-delta.neutro { color: var(--suave); }
+.dash-delta-antes { color: var(--suave); }
+
+/* ---------- Cuenta de descuentos y devoluciones */
+.dash-cuentas { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; font-size: .92rem; }
+.dash-cuentas dt { color: var(--suave); }
+.dash-cuentas dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.dash-cuentas .total { color: var(--texto); font-weight: 700; border-top: 1px solid var(--linea); padding-top: 6px; }
+
+/* ---------- Gráficas (charts.js) */
+.viz-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.viz-rejilla { stroke: #ece6dc; stroke-width: 1; }
+.viz-base { stroke: #c9bfb1; stroke-width: 1; }
+.viz-eje { fill: var(--suave); font-size: 11px; font-variant-numeric: tabular-nums; }
+.viz-valor { fill: var(--texto); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.viz-cruz { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 3 3; }
+.viz-svg rect[tabindex]:focus { outline: none; }
+.viz-svg rect[tabindex]:focus-visible { outline: 2px solid var(--dorado); }
+
+.viz-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: .82rem; color: var(--texto); }
+.viz-leyenda-item { display: inline-flex; align-items: center; gap: 6px; }
+.viz-clave-linea { width: 14px; height: 3px; border-radius: 2px; }
+.viz-clave-caja { width: 10px; height: 10px; border-radius: 3px; }
+
+.viz-tip {
+  position: fixed; z-index: 50; pointer-events: none;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(26, 24, 20, .14);
+  font-size: .82rem;
+  color: var(--texto);
+}
+.viz-tip[hidden] { display: none; }
+.viz-tip-titulo { color: var(--suave); margin-bottom: 4px; }
+.viz-tip-fila { display: flex; align-items: center; gap: 6px; }
+.viz-tip-fila strong { font-variant-numeric: tabular-nums; }
+.viz-tip-clave { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.viz-tip-nombre { color: var(--suave); }
+
+/* Ranking con barras horizontales */
+.viz-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.viz-barras-fila { display: flex; flex-direction: column; gap: 4px; border-radius: 6px; outline-offset: 2px; }
+.viz-barras-fila:focus-visible { outline: 2px solid var(--dorado); }
+.viz-barras-nombre { font-size: .88rem; line-height: 1.25; overflow-wrap: anywhere; }
+.viz-barras-pista { display: flex; align-items: center; gap: 8px; }
+.viz-barras-barra { height: 14px; border-radius: 0 4px 4px 0; flex: none; max-width: calc(100% - 92px); }
+.viz-barras-valor { font-size: .82rem; color: var(--texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-insignia {
+  display: inline-block; padding: 1px 7px; margin-left: 2px;
+  border-radius: 999px; border: 1px solid var(--linea);
+  font-size: .72rem; color: var(--suave); white-space: nowrap; vertical-align: 1px;
+}
+.viz-insignia.ojo { color: var(--aviso); border-color: currentColor; }
+.viz-insignia.mal { color: var(--error); border-color: currentColor; }
+
+/* Barra de reparto */
+.viz-reparto { display: flex; gap: 2px; height: 28px; border-radius: 4px; overflow: hidden; }
+.viz-reparto-parte { min-width: 4px; display: flex; align-items: center; padding: 0 8px; outline-offset: -2px; }
+.viz-reparto-parte:focus-visible { outline: 2px solid var(--texto); }
+.viz-reparto-parte span { color: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+
+/* Tabla de datos */
+.viz-datos summary { cursor: pointer; font-size: .82rem; color: var(--suave); padding: 4px 0; width: fit-content; }
+.viz-datos summary:hover { color: var(--texto); }
+.viz-tabla-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; margin-top: 6px; }
+.viz-tabla { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.viz-tabla th, .viz-tabla td { padding: 5px 8px; border-bottom: 1px solid var(--linea); text-align: left; }
+.viz-tabla th { color: var(--suave); font-weight: 600; position: sticky; top: 0; background: var(--blanco); }
+.viz-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

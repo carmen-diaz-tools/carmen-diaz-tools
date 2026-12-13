@@ -17,6 +17,12 @@ const ICONO_SKU = `
     <path d="M9.5 18h11"/>
   </svg>`;
 
+const ICONO_DASHBOARDS = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 3v18h18"/>
+    <path d="M7 15l4-4 3 3 5-6"/>
+  </svg>`;
+
 export const TOOLS = [
   {
     id: 'etiquetas',
@@ -31,6 +37,13 @@ export const TOOLS = [
     descripcion: 'Crea el SKU de un producto o explica uno que ya existe',
     icono: ICONO_SKU,
     load: () => import('../../tools/sku/generador-sku.js'),
+  },
+  {
+    id: 'dashboards',
+    nombre: 'Dashboards',
+    descripcion: 'Cómo van las ventas: tienda física, online y web',
+    icono: ICONO_DASHBOARDS,
+    load: () => import('../../tools/dashboards/dashboards.js'),
   },
 ];
 

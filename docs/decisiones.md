@@ -29,6 +29,9 @@ Salen de `branding/` con `scripts/build-assets.ps1`. En la etiqueta va el logo l
 ## Generador de SKU separado
 Es la misma lógica que el paso 1 del generador de etiquetas (`tools/sku/`), pero como herramienta propia, para dar de alta productos en Shopify sin imprimir nada. Desde ahí se puede pasar al generador de etiquetas con el SKU ya puesto.
 
+## Dashboards (Shopify a través de Supabase)
+La app no habla con Shopify directamente: la clave de la app de Shopify ("Carmen Díaz Herramientas", solo lectura) no puede ir en un repositorio público. La guarda una función de Supabase (`supabase/functions/dashboard`), en sus secretos, y solo contesta a quien tiene sesión con la cuenta de la tienda. La función no acepta consultas libres: la app elige periodo y canal de una lista cerrada y las consultas ShopifyQL se montan en la función. Las gráficas son SVG hechos a mano (`tools/dashboards/charts.js`), sin librerías. Cada canal tiene siempre el mismo color (tienda física azul, online naranja), cada gráfica tiene tooltip y una tabla con los datos ("Ver datos"), y nunca hay dos ejes. Las sesiones son solo de la web y no dependen del canal elegido. No hay panel de clientes nuevos o recurrentes porque las ventas de la tienda física no llevan cliente.
+
 ## Pendiente
 - Confirmar con la impresora cómo trata iPrint&Label la imagen compartida: escala y rojo en DK-22251.
 - Confirmar la lectura con cámara de un SKU de 25 caracteres. Si falla, valorar un código de barras más corto, lo que obligaría a cambiar lo que se pone en Shopify.

@@ -95,3 +95,22 @@ export async function rest(path, { method = 'GET', body, returnRows = false } = 
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
+
+// Llama a una función de Supabase (Edge Function) con la sesión de la tienda.
+export async function callFunction(name, body, timeoutMs = 30000) {
+  const token = await accessToken();
+  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined;
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) {
+    const err = new Error(data?.error || data?.message || `Error ${r.status}`);
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}

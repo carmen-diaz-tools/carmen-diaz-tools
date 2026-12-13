@@ -6,6 +6,7 @@ Herramientas:
 
 - **Generador de etiquetas** para la impresora Brother QL-810WC.
 - **Generador de SKU**: crea el SKU de un producto para darlo de alta en Shopify, o explica qué significa uno que ya existe. Con **Hacer etiqueta con este SKU** pasa directamente al generador de etiquetas.
+- **Dashboards**: cómo van las ventas, con datos de Shopify. Sesiones de la web, ventas por canal (tienda física u online), productos más vendidos con su stock, marcas, tipos, días y horas con más ventas, descuentos y devoluciones. Se elige el periodo (últimos 7 días, este mes, mes anterior, este año… o fechas a mano) y el canal. Necesita que el móvil esté conectado con la cuenta de la tienda.
 
 ---
 
