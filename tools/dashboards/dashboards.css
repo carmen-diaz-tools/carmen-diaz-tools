@@ -110,3 +110,15 @@
 .viz-tabla th, .viz-tabla td { padding: 5px 8px; border-bottom: 1px solid var(--linea); text-align: left; }
 .viz-tabla th { color: var(--suave); font-weight: 600; position: sticky; top: 0; background: var(--blanco); }
 .viz-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Rendimiento */
+.dash-ranking { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
+.dash-ranking li { padding-left: 2px; }
+.dash-ranking li::marker { color: var(--suave); font-variant-numeric: tabular-nums; }
+.dash-ranking-nombre { display: block; overflow-wrap: anywhere; }
+.dash-ranking-dato { display: block; font-size: .8rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+.dash-select {
+  min-height: 44px; padding: 8px 12px; max-width: 100%;
+  border: 1px solid var(--linea); border-radius: var(--radio);
+  background: var(--blanco); color: var(--texto); font: inherit; font-size: 16px;
+}

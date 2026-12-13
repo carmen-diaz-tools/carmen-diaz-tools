@@ -6,7 +6,8 @@ Herramientas:
 
 - **Generador de etiquetas** para la impresora Brother QL-810WC.
 - **Generador de SKU**: crea el SKU de un producto para darlo de alta en Shopify, o explica qué significa uno que ya existe. Con **Hacer etiqueta con este SKU** pasa directamente al generador de etiquetas.
-- **Dashboards**: cómo van las ventas, con datos de Shopify. Sesiones de la web, ventas por canal (tienda física u online), productos más vendidos con su stock, marcas, tipos, días y horas con más ventas, descuentos y devoluciones. Se elige el periodo (últimos 7 días, este mes, mes anterior, este año… o fechas a mano) y el canal. Necesita que el móvil esté conectado con la cuenta de la tienda.
+- **Dashboards**: cómo van las ventas, con datos de Shopify. Sesiones de la web, ventas por canal (tienda física u online), productos más vendidos con su stock, marcas, tipos, días y horas con más ventas, descuentos y devoluciones, y rendimiento de productos (días que tarda en venderse el stock, lo que más rápido se vende, tallas que más salen y stock parado). Se elige el periodo (últimos 7 días, este mes, mes anterior, este año… o fechas a mano) y el canal. Necesita que el móvil esté conectado con la cuenta de la tienda.
+- **Inventario**: lo que se está acabando (menos de 14 días de venta o 1 unidad, se puede cambiar), lo agotado que se vendía, tallas que faltan en un modelo y stock negativo. Calcula cuánto pedir para cubrir 2, 4 u 8 semanas y **Copiar pedido** lo deja listo por marca para mandarlo al proveedor. Se filtra por marca y tipo. Usa las ventas de los últimos 60 días.
 
 ---
 

@@ -105,13 +105,154 @@ function periodo(p: { periodo?: string; desde?: string; hasta?: string }) {
   return found;
 }
 
+// Días que abarca el periodo (para el ritmo de venta diario). Fechas de Madrid.
+function hoyMadrid() {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()).split('-').map(Number);
+  return { y, m, d };
+}
+function diasPeriodo(p: { periodo?: string; desde?: string; hasta?: string }) {
+  const { y, m, d } = hoyMadrid();
+  const diasMes = (yy: number, mm: number) => new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  switch (p.periodo) {
+    case 'ult7': return 7;
+    case 'ult30': return 30;
+    case 'ult90': return 90;
+    case 'mes_actual': return d;
+    case 'mes_anterior': return m === 1 ? diasMes(y - 1, 12) : diasMes(y, m - 1);
+    case 'este_anio': return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+    case 'anio_anterior': return (y - 1) % 4 === 0 ? 366 : 365;
+    default: return Math.round((Date.parse(p.hasta!) - Date.parse(p.desde!)) / 864e5) + 1;
+  }
+}
+
+// ---------- Tallas (misma lógica que tools/inventario/calculo.js)
+const TALLA_LETRAS = ['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
+const PARECE_TALLA = /^(\d{1,3}[A-K]{0,2}|\d{1,2}\/\d{1,2}|[2-6]?X{0,4}[SL]|M|XS|P|G|EG|XEG|M\/L|[A-Z0-9]{1,4}\/\d{2}|Única|Unica|UNI|T\.?U\.?)$/i;
+// Talla de la variante: primero del título ("Negro / 100C"), porque los SKU
+// antiguos recortaban la talla (110C -> 10C); si no, del SKU (4.º tramo).
+function talla(sku: string | null, titulo: string | null): string | null {
+  let t: string | null = (titulo ?? '').split(' / ').map((s) => s.trim()).find((s) => PARECE_TALLA.test(s)) ?? null;
+  if (!t) t = sku?.split('-')[3]?.replace(/^0+(?=.)/, '') ?? null;
+  if (!t) return null;
+  t = t.toUpperCase();
+  if (/^(UNI|UNICA|ÚNICA|TU|T\.U\.)$/.test(t)) return 'Única';
+  const x = t.match(/^(X{2,6})([SL])$/);
+  if (x) return `${x[1].length}X${x[2]}`;
+  return t;
+}
+const EQUIVALE: Record<string, string> = { P: 'S', G: 'L', EG: 'XL', XEG: '2XL' };
+function ordenTalla(t: string): number {
+  if (t === 'M/L') return 3.5;
+  const i = TALLA_LETRAS.indexOf(EQUIVALE[t] ?? t);
+  if (i >= 0) return i;
+  const nino = t.match(/^(\d{1,2})\/\d{1,2}$/);
+  if (nino) return 50 + Number(nino[1]);
+  const conNumero = t.match(/^[A-Z0-9]{1,4}\/(\d{2})$/);
+  if (conNumero) return 100 + Number(conNumero[1]) * 10;
+  const n = t.match(/^(\d{1,3})([A-K]{0,2})$/);
+  if (n) return 100 + Number(n[1]) * 10 + (n[2] ? n[2].charCodeAt(0) - 64 : 0);
+  return 10000;
+}
+
+type Fila = Record<string, string | null>;
+const n = (v: string | null | undefined) => Number(v ?? 0) || 0;
+
+// Días que tarda en venderse el stock: stock medio / ventas por día.
+function diasVenta(f: Fila, dias: number): number | null {
+  const vendidas = n(f.inventory_units_sold);
+  if (vendidas <= 0) return null;
+  const medio = Math.max(0, (n(f.starting_inventory_units) + n(f.ending_inventory_units)) / 2);
+  return Math.round((medio / (vendidas / dias)) * 10) / 10;
+}
+
+function rendimiento(t: Record<string, Table>, dias: number) {
+  const tot = t.invTotal?.rows?.[0] ?? {};
+  const grupo = (tabla: Table | undefined, campo: string) =>
+    (tabla?.rows ?? []).filter((f) => n(f.inventory_units_sold) > 0).map((f) => ({
+      nombre: f[campo] || null,
+      marca: f.product_vendor ?? null,
+      vendidas: n(f.inventory_units_sold),
+      stock: n(f.ending_inventory_units),
+      dias: diasVenta(f, dias),
+    }));
+
+  const productos = grupo(t.invProductos, 'product_title');
+  // "Se venden rápido": al menos 3 unidades vendidas, ordenados por menos días.
+  const rapidos = productos.filter((p) => p.vendidas >= 3 && p.dias !== null).sort((a, b) => a.dias! - b.dias!).slice(0, 15);
+
+  // Tallas más vendidas por tipo de producto.
+  const porTipo = new Map<string, Map<string, { vendidas: number; stock: number }>>();
+  for (const f of t.invTallas?.rows ?? []) {
+    const tl = talla(f.product_variant_sku, f.product_variant_title);
+    if (!tl || tl === 'Única') continue;
+    const tipo = f.product_type || 'Sin tipo';
+    if (!porTipo.has(tipo)) porTipo.set(tipo, new Map());
+    const m = porTipo.get(tipo)!;
+    const a = m.get(tl) ?? { vendidas: 0, stock: 0 };
+    a.vendidas += n(f.inventory_units_sold);
+    a.stock += Math.max(0, n(f.ending_inventory_units));
+    m.set(tl, a);
+  }
+  const tallas = [...porTipo.entries()]
+    .map(([tipo, m]) => ({
+      tipo,
+      vendidas: [...m.values()].reduce((s, x) => s + x.vendidas, 0),
+      tallas: [...m.entries()].map(([talla, x]) => ({ talla, ...x })).sort((a, b) => ordenTalla(a.talla) - ordenTalla(b.talla)),
+    }))
+    .filter((x) => x.vendidas > 0)
+    .sort((a, b) => b.vendidas - a.vendidas)
+    .slice(0, 6);
+
+  return {
+    dias,
+    total: {
+      vendidas: n(tot.inventory_units_sold),
+      stock: n(tot.ending_inventory_units),
+      ritmo: tot.sell_through_rate === null || tot.sell_through_rate === undefined ? null : n(tot.sell_through_rate),
+      dias: diasVenta(tot, dias),
+    },
+    rapidos,
+    marcas: grupo(t.invMarcas, 'product_vendor'),
+    tipos: grupo(t.invTipos, 'product_type'),
+    parado: (t.invParado?.rows ?? []).map((f) => ({ nombre: f.product_title, marca: f.product_vendor, stock: n(f.ending_inventory_units), valor: n(f.ending_inventory_retail_value) })),
+    tallas,
+  };
+}
+
+// ---------- Vista de inventario: todas las variantes activas con stock y ventas de 60 días.
+const DIAS_INVENTARIO = 60;
+async function inventario() {
+  const data = await shopifyGraphql(`{
+    ${q('v', `FROM inventory SHOW ending_inventory_units, inventory_units_sold ${ACTIVOS} GROUP BY product_id, product_variant_id, product_title, product_variant_title, product_variant_sku, product_vendor, product_type SINCE -${DIAS_INVENTARIO - 1}d UNTIL today LIMIT 10000`)}
+  }`);
+  const t = data?.v as { tableData: Table | null; parseErrors: string[] };
+  if (t?.parseErrors?.length) throw new Error(t.parseErrors.join(', '));
+  // Filas compactas: [variante, producto, título, variante, sku, marca, tipo, talla, stock, vendidas]
+  const filas = (t?.tableData?.rows ?? []).map((f) => [
+    f.product_variant_id, f.product_id, f.product_title, f.product_variant_title, f.product_variant_sku,
+    f.product_vendor, f.product_type, talla(f.product_variant_sku, f.product_variant_title),
+    n(f.ending_inventory_units), n(f.inventory_units_sold),
+  ]);
+  return { dias: DIAS_INVENTARIO, filas, generado: new Date().toISOString() };
+}
+
 // ShopifyQL dentro de una cadena GraphQL.
 const q = (alias: string, shopifyql: string) =>
   `${alias}: shopifyqlQuery(query: ${JSON.stringify(shopifyql)}) { tableData { columns { name dataType } rows } parseErrors }`;
 
+// Stock: solo productos activos; no depende del canal (el stock es uno).
+const ACTIVOS = "WHERE product_status = 'ACTIVE'";
+const INV = 'starting_inventory_units, ending_inventory_units, inventory_units_sold';
+
 function buildQuery(clause: string, grano: string, where: string) {
   const compare = 'COMPARE TO previous_period WITH PERCENT_CHANGE';
   return `{
+    ${q('invTotal', `FROM inventory SHOW ${INV}, sell_through_rate ${ACTIVOS} ${clause}`)}
+    ${q('invProductos', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_id, product_title, product_vendor ${clause} ORDER BY inventory_units_sold DESC LIMIT 2000`)}
+    ${q('invMarcas', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_vendor ${clause} ORDER BY inventory_units_sold DESC LIMIT 15`)}
+    ${q('invTipos', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_type ${clause} ORDER BY inventory_units_sold DESC LIMIT 15`)}
+    ${q('invTallas', `FROM inventory SHOW inventory_units_sold, ending_inventory_units ${ACTIVOS} GROUP BY product_type, product_variant_sku, product_variant_title ${clause} LIMIT 5000`)}
+    ${q('invParado', `FROM inventory SHOW ending_inventory_units, ending_inventory_retail_value, inventory_units_sold ${ACTIVOS} GROUP BY product_id, product_title, product_vendor SINCE -89d UNTIL today HAVING inventory_units_sold = 0 AND ending_inventory_units > 0 ORDER BY ending_inventory_retail_value DESC LIMIT 15`)}
     ${q('resumen', `FROM sales SHOW total_sales, orders, average_order_value, net_items_sold ${where} ${clause} ${compare}`)}
     ${q('desglose', `FROM sales SHOW gross_sales, discounts, returns, net_sales, total_sales ${where} ${clause}`)}
     ${q('ventasTiempo', `FROM sales SHOW total_sales ${where} GROUP BY sales_channel TIMESERIES ${grano} ${clause} ORDER BY ${grano} ASC`)}
@@ -155,7 +296,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Sesión no válida: conecta el móvil con la tienda' }, 401, origin);
   }
 
-  let body: { periodo?: string; desde?: string; hasta?: string; canal?: string };
+  let body: { vista?: string; periodo?: string; desde?: string; hasta?: string; canal?: string };
   try {
     body = await req.json();
   } catch {
@@ -163,6 +304,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    if (body.vista === 'inventario') return json(await inventario(), 200, origin);
+
     const { clause, grano } = periodo(body);
     const where = CANALES[body.canal ?? 'todos'];
     if (where === undefined) throw new Error('Canal no válido');
@@ -175,13 +318,20 @@ Deno.serve(async (req) => {
       if (t?.parseErrors?.length) errores.push(`${k}: ${t.parseErrors.join(', ')}`);
       if (t?.tableData) tablas[k] = t.tableData;
     }
+    let rend = null;
+    try {
+      rend = rendimiento(tablas, diasPeriodo(body));
+    } catch (err) {
+      errores.push(`rendimiento: ${(err as Error).message}`);
+    }
+    for (const k of ['invTotal', 'invProductos', 'invMarcas', 'invTipos', 'invTallas', 'invParado']) delete tablas[k];
     let stockActual = {};
     try {
       stockActual = await stock(tablas.productos);
     } catch (err) {
       errores.push(`stock: ${(err as Error).message}`);
     }
-    return json({ grano, tablas, stock: stockActual, errores, generado: new Date().toISOString() }, 200, origin);
+    return json({ grano, tablas, stock: stockActual, rendimiento: rend, errores, generado: new Date().toISOString() }, 200, origin);
   } catch (err) {
     const msg = (err as Error).message;
     const userError = /no válid/.test(msg);

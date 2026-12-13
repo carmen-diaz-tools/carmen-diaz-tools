@@ -23,6 +23,12 @@ const ICONO_DASHBOARDS = `
     <path d="M7 15l4-4 3 3 5-6"/>
   </svg>`;
 
+const ICONO_INVENTARIO = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 7l9-4 9 4v10l-9 4-9-4z"/>
+    <path d="M3 7l9 4 9-4M12 11v10"/>
+  </svg>`;
+
 export const TOOLS = [
   {
     id: 'etiquetas',
@@ -44,6 +50,13 @@ export const TOOLS = [
     descripcion: 'Cómo van las ventas: tienda física, online y web',
     icono: ICONO_DASHBOARDS,
     load: () => import('../../tools/dashboards/dashboards.js'),
+  },
+  {
+    id: 'inventario',
+    nombre: 'Inventario',
+    descripcion: 'Lo que se está acabando, lo agotado y qué pedir',
+    icono: ICONO_INVENTARIO,
+    load: () => import('../../tools/inventario/inventario.js'),
   },
 ];
 

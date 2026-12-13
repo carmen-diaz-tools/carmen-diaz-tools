@@ -1,0 +1,42 @@
+/* Inventario (usa también las piezas de tools/dashboards/dashboards.css). */
+.inventario { display: flex; flex-direction: column; gap: 16px; }
+.inv-filtros { gap: 12px; }
+.inv-ajustes { display: flex; flex-direction: column; gap: 12px; }
+.inv-ajustes[open] { padding-bottom: 4px; }
+.inv-ajustes summary { cursor: pointer; font-size: .9rem; color: var(--suave); width: fit-content; padding: 4px 0; }
+.inv-ajustes[open] summary { margin-bottom: 10px; }
+.inv-ajustes .campo + .campo { margin-top: 10px; }
+.inv-ajustes > .ayuda { margin: 10px 0 0; }
+
+.inv-cuerpo { display: flex; flex-direction: column; gap: 14px; transition: opacity .2s; }
+.inv-cuerpo.cargando { opacity: .45; pointer-events: none; }
+.inv-pestanas { gap: 6px; }
+.inv-lista { gap: 12px; }
+.inv-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.inv-cabecera .ayuda { margin: 0; flex: 1 1 220px; }
+
+.inv-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.inv-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.inv-item:first-child { border-top: 0; padding-top: 0; }
+.inv-item-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.inv-item-nombre { display: flex; flex-direction: column; min-width: 0; }
+.inv-item-nombre strong { font-size: .95rem; overflow-wrap: anywhere; }
+.inv-item-variante { font-size: .85rem; color: var(--suave); }
+.inv-item-datos { font-size: .82rem; color: var(--texto); font-variant-numeric: tabular-nums; }
+.inv-sku { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .75rem; color: var(--suave); letter-spacing: .02em; overflow-wrap: anywhere; }
+.inv-pedir {
+  flex: none; padding: 3px 10px; border-radius: 999px;
+  background: var(--texto); color: var(--fondo);
+  font-size: .8rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
+.inv-tallas { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+.inv-talla {
+  display: inline-flex; flex-direction: column; align-items: center; min-width: 42px;
+  padding: 3px 6px; border: 1px solid var(--linea); border-radius: 6px;
+  font-size: .8rem; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+.inv-talla small { font-size: .7rem; color: var(--suave); }
+.inv-talla.cero { color: var(--suave); border-style: dashed; }
+.inv-talla.falta { border-color: var(--error); color: var(--error); font-weight: 600; }
+.inv-talla.falta small { color: var(--error); }

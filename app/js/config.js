@@ -13,7 +13,7 @@ export const PIN_REMEMBER_DAYS = 30;
 export const APP_NAME = 'Carmen Díaz · Herramientas';
 
 // Versión publicada (sube a la vez que VERSION en sw.js). Sale al pie del inicio.
-export const APP_VERSION = '7';
+export const APP_VERSION = '8';
 
 // Base de datos compartida (Supabase): lista de tipos y marcas común a todos
 // los móviles. Pasos para crearla en docs/supabase.md.

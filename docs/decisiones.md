@@ -32,6 +32,13 @@ Es la misma lógica que el paso 1 del generador de etiquetas (`tools/sku/`), per
 ## Dashboards (Shopify a través de Supabase)
 La app no habla con Shopify directamente: la clave de la app de Shopify ("Carmen Díaz Herramientas", solo lectura) no puede ir en un repositorio público. La guarda una función de Supabase (`supabase/functions/dashboard`), en sus secretos, y solo contesta a quien tiene sesión con la cuenta de la tienda. La función no acepta consultas libres: la app elige periodo y canal de una lista cerrada y las consultas ShopifyQL se montan en la función. Las gráficas son SVG hechos a mano (`tools/dashboards/charts.js`), sin librerías. Cada canal tiene siempre el mismo color (tienda física azul, online naranja), cada gráfica tiene tooltip y una tabla con los datos ("Ver datos"), y nunca hay dos ejes. Las sesiones son solo de la web y no dependen del canal elegido. No hay panel de clientes nuevos o recurrentes porque las ventas de la tienda física no llevan cliente.
 
+## Rendimiento de productos e Inventario
+- **Días en venderse** = stock medio del periodo ((inicial + final) / 2) entre unidades vendidas por día. Es la rotación de inventario estándar; seguir cada unidad desde que entra hasta que sale sería más exacto pero mucho más pesado, y Shopify no lo da hecho. Solo cuenta productos activos.
+- **Se está acabando**: variante con ventas en los últimos 60 días y menos de 14 días de stock a ese ritmo, o con 1 unidad o menos. Un número fijo de unidades no sirve solo: 3 unidades de algo que vende 1 al mes es tranquilo y de algo que vende 1 al día es urgente. Los dos límites se cambian en la herramienta.
+- **Pedido sugerido** = lo que se vende en N semanas menos el stock, mínimo 1.
+- **Tallas**: se leen del título de la variante ("Negro / 100C") y, si no, del SKU, porque los SKU antiguos recortaban la talla (110C quedaba en 10C). La misma lógica está en la función de Supabase y en `tools/inventario/calculo.js`: si se cambia una, hay que cambiar la otra.
+- **Margen y beneficio** no se muestran: casi ningún producto tiene el coste por artículo puesto en Shopify.
+
 ## Pendiente
 - Confirmar con la impresora cómo trata iPrint&Label la imagen compartida: escala y rojo en DK-22251.
 - Confirmar la lectura con cámara de un SKU de 25 caracteres. Si falla, valorar un código de barras más corto, lo que obligaría a cambiar lo que se pone en Shopify.

@@ -8,7 +8,7 @@
 // publicación llegue al momento, se pregunta siempre al servidor ("no-cache"):
 // si no ha cambiado contesta 304 y no se descarga nada.
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `cd-tools-${VERSION}`;
 
 const ASSETS = [
@@ -31,6 +31,9 @@ const ASSETS = [
   'tools/dashboards/dashboards.js',
   'tools/dashboards/charts.js',
   'tools/dashboards/dashboards.css',
+  'tools/inventario/inventario.js',
+  'tools/inventario/calculo.js',
+  'tools/inventario/inventario.css',
   'tools/sku/generador-sku.js',
   'tools/etiquetas/etiquetas.js',
   'tools/etiquetas/etiquetas.css',

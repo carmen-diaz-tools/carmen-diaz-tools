@@ -219,6 +219,8 @@ export function columnChart(container, opts) {
     tx.textContent = axisFormat(t);
   }
   const maxIdx = values.indexOf(Math.max(...values));
+  const longest = Math.max(1, ...labels.map((l) => String(l).length));
+  const labelEvery = Math.max(1, Math.ceil((longest * 7 + 6) / band));
   values.forEach((v, i) => {
     const cx = m.l + band * i + band / 2;
     const x0 = cx - bw / 2;
@@ -232,8 +234,10 @@ export function columnChart(container, opts) {
         class: 'viz-barra',
       }, svg);
     }
-    const lab = el('text', { x: cx, y: H - 6, class: 'viz-eje', 'text-anchor': 'middle' }, svg);
-    lab.textContent = labels[i];
+    if (i % labelEvery === 0) {
+      const lab = el('text', { x: cx, y: H - 6, class: 'viz-eje', 'text-anchor': 'middle' }, svg);
+      lab.textContent = labels[i];
+    }
     if (i === maxIdx && v > 0) {
       const val = el('text', { x: cx, y: y0 - 6, class: 'viz-valor', 'text-anchor': 'middle' }, svg);
       val.textContent = format(v);

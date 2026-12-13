@@ -11,7 +11,7 @@ import { lineChart, columnChart, barList, splitBar, dataTable, hideTip } from '.
 const FILTROS_KEY = 'dashboards-filtros';
 
 // Color = canal (siempre el mismo, aunque cambie el filtro).
-const COLOR = { pos: '#257de0', online: '#f47230', otros: '#8f8a82' };
+const COLOR = { pos: '#257de0', online: '#f47230', otros: '#8f8a82', stock: '#00b894' };
 const CANAL_NOMBRE = { 'Point of Sale': 'Tienda física', 'Online Store': 'Online' };
 const CANAL_ID = { 'Point of Sale': 'pos', 'Online Store': 'online' };
 
@@ -167,6 +167,7 @@ export async function mount(container) {
         ${seccion('sesiones', 'Sesiones en la tienda online', 'Visitas a la web; no depende del canal elegido')}
         ${seccion('ventas', 'Ventas')}
         ${seccion('productos', 'Productos más vendidos')}
+        ${seccion('rendimiento', 'Rendimiento de productos', 'Stock de productos activos; no depende del canal elegido')}
         ${seccion('marcas', 'Ventas por marca y por tipo de producto')}
         ${seccion('cuando', '¿Cuándo se vende?')}
         ${seccion('desglose', 'Descuentos y devoluciones')}
@@ -263,6 +264,7 @@ export async function mount(container) {
     panel('sesiones', pintarSesiones);
     panel('ventas', pintarVentas);
     panel('productos', pintarProductos);
+    panel('rendimiento', pintarRendimiento);
     panel('marcas', pintarMarcas);
     panel('cuando', pintarCuando);
     panel('desglose', pintarDesglose);
@@ -401,6 +403,77 @@ export async function mount(container) {
       c.append(b);
     }
     c.append(dataTable(['Producto', 'Unidades', 'Ventas', 'Stock'], items.map((i) => [i.name, fEnt(i.value), fEur(i.ventas), typeof i.stock === 'number' ? fEnt(i.stock) : '—'])));
+  }
+
+  function pintarRendimiento(c) {
+    const r = datos.rendimiento;
+    if (!r) return c.append(vacio('Shopify no ha devuelto datos de stock.'));
+    const fDias = (d) => (d === null || d === undefined ? 'sin ventas' : `${fEnt(d)} días`);
+    const cifras = h('div', 'dash-cifras');
+    cifras.append(
+      cifra('Días en venderse el stock', r.total.dias === null ? '—' : fEnt(r.total.dias)),
+      cifra('Ritmo de venta', r.total.ritmo === null ? '—' : fPct(r.total.ritmo)),
+      cifra('Unidades vendidas', fEnt(r.total.vendidas)),
+      cifra('Unidades en stock', fEnt(r.total.stock)),
+    );
+    c.append(cifras, h('p', 'ayuda', `"Días en venderse" es el stock medio entre lo que se vende al día en el periodo (${r.dias} días): cuánto tarda de media en salir una prenda. Menos días es mejor. "Ritmo de venta" es qué parte del stock se ha vendido.`));
+
+    // Se venden más rápido
+    c.append(subtitulo('Se venden más rápido'));
+    if (!r.rapidos.length) c.append(vacio('Ningún producto ha vendido 3 unidades o más en este periodo.'));
+    else {
+      const ol = h('ol', 'dash-ranking');
+      for (const p of r.rapidos) {
+        const li = h('li');
+        li.append(h('span', 'dash-ranking-nombre', p.nombre ?? 'Sin nombre'), h('span', 'dash-ranking-dato', `${fDias(p.dias)} · ${fEnt(p.vendidas)} vendidas · stock ${fEnt(p.stock)}`));
+        ol.append(li);
+      }
+      c.append(h('p', 'ayuda', 'Productos con 3 o más unidades vendidas, de menos a más días en venderse.'), ol);
+    }
+
+    // Días por marca y por tipo (menos es mejor)
+    const dos = h('div', 'dash-dos');
+    const bloque = (titulo, columna, filas) => {
+      const b = h('div');
+      b.append(subtitulo(titulo));
+      const conDias = filas.filter((x) => x.dias !== null).sort((a, b2) => a.dias - b2.dias);
+      if (!conDias.length) { b.append(vacio()); return b; }
+      const l = h('div');
+      b.append(l);
+      barList(l, { items: conDias.map((x) => ({ name: x.nombre ?? `Sin ${columna.toLowerCase()}`, value: x.dias, detail: `${fEnt(x.vendidas)} vendidas · stock ${fEnt(x.stock)}` })), color: COLOR.stock, format: fDias });
+      b.append(dataTable([columna, 'Días en venderse', 'Vendidas', 'Stock'], conDias.map((x) => [x.nombre ?? '—', fEnt(x.dias), fEnt(x.vendidas), fEnt(x.stock)])));
+      return b;
+    };
+    dos.append(bloque('Días en venderse por marca', 'Marca', r.marcas), bloque('Días en venderse por tipo', 'Tipo', r.tipos));
+    c.append(dos);
+
+    // Tallas
+    if (r.tallas.length) {
+      c.append(subtitulo('Tallas que más se venden'));
+      const sel = h('select', 'dash-select');
+      sel.setAttribute('aria-label', 'Tipo de producto');
+      r.tallas.forEach((t, i) => { const o = h('option', '', `${t.tipo} (${fEnt(t.vendidas)} vendidas)`); o.value = String(i); sel.append(o); });
+      const graf = h('div', 'dash-grafica');
+      const tabla = h('div');
+      const dibujar = () => {
+        const t = r.tallas[Number(sel.value)];
+        columnChart(graf, { labels: t.tallas.map((x) => x.talla), fullLabels: t.tallas.map((x) => `Talla ${x.talla} · stock ${fEnt(x.stock)}`), values: t.tallas.map((x) => x.vendidas), color: COLOR.stock, format: (v) => `${fEnt(v)} vendidas`, axisFormat: fEnt, ariaLabel: `Unidades vendidas por talla de ${t.tipo}` });
+        tabla.replaceChildren(dataTable(['Talla', 'Vendidas', 'Stock'], t.tallas.map((x) => [x.talla, fEnt(x.vendidas), fEnt(x.stock)])));
+      };
+      sel.addEventListener('change', dibujar);
+      c.append(sel, graf, tabla);
+      dibujar();
+    }
+
+    // Stock parado
+    c.append(subtitulo('Stock parado: 90 días sin vender nada'));
+    if (!r.parado.length) c.append(vacio('No hay productos con stock que lleven 90 días sin venderse.'));
+    else {
+      const l = h('div');
+      c.append(h('p', 'ayuda', 'Productos con stock y ninguna venta en los últimos 90 días (no depende del periodo elegido), por valor a precio de venta.'), l);
+      barList(l, { items: r.parado.map((x) => ({ name: x.nombre ?? 'Sin nombre', value: x.valor, detail: `${x.marca ?? 'Sin marca'} · ${fEnt(x.stock)} unidades` })), color: COLOR.stock, format: fEur });
+      c.append(dataTable(['Producto', 'Marca', 'Unidades', 'Valor (PVP)'], r.parado.map((x) => [x.nombre ?? '—', x.marca ?? '—', fEnt(x.stock), fEur(x.valor)])));
+    }
   }
 
   function pintarMarcas(c, t) {
