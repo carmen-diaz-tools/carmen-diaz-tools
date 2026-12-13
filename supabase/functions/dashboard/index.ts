@@ -210,6 +210,8 @@ function rendimiento(t: Record<string, Table>, dias: number) {
       stock: n(tot.ending_inventory_units),
       ritmo: tot.sell_through_rate === null || tot.sell_through_rate === undefined ? null : n(tot.sell_through_rate),
       dias: diasVenta(tot, dias),
+      valorCoste: n(tot.ending_inventory_value),
+      valorVenta: n(tot.ending_inventory_retail_value),
     },
     rapidos,
     marcas: grupo(t.invMarcas, 'product_vendor'),
@@ -217,6 +219,21 @@ function rendimiento(t: Record<string, Table>, dias: number) {
     parado: (t.invParado?.rows ?? []).map((f) => ({ nombre: f.product_title, marca: f.product_vendor, stock: n(f.ending_inventory_units), valor: n(f.ending_inventory_retail_value) })),
     tallas,
   };
+}
+
+// Coste por artículo (Admin API) de unas variantes, de 250 en 250.
+async function costesUnitarios(ids: (string | null)[]) {
+  const validos = ids.filter((id): id is string => !!id && /^\d+$/.test(id));
+  const out: Record<string, number> = {};
+  for (let i = 0; i < validos.length; i += 250) {
+    const trozo = validos.slice(i, i + 250).map((id) => `gid://shopify/ProductVariant/${id}`);
+    const data = await shopifyGraphql(`{ nodes(ids: ${JSON.stringify(trozo)}) { ... on ProductVariant { id inventoryItem { unitCost { amount } } } } }`);
+    for (const nd of data.nodes ?? []) {
+      const c = nd?.inventoryItem?.unitCost?.amount;
+      if (nd?.id && c !== undefined && c !== null && Number(c) > 0) out[nd.id.split('/').pop()] = Number(c);
+    }
+  }
+  return out;
 }
 
 // ---------- Vista de inventario: todas las variantes activas con stock y ventas de 60 días.
@@ -227,11 +244,13 @@ async function inventario() {
   }`);
   const t = data?.v as { tableData: Table | null; parseErrors: string[] };
   if (t?.parseErrors?.length) throw new Error(t.parseErrors.join(', '));
-  // Filas compactas: [variante, producto, título, variante, sku, marca, tipo, talla, stock, vendidas]
-  const filas = (t?.tableData?.rows ?? []).map((f) => [
+  const filasRaw = t?.tableData?.rows ?? [];
+  const costes = await costesUnitarios(filasRaw.filter((f) => n(f.inventory_units_sold) > 0).map((f) => f.product_variant_id));
+  // Filas compactas: [variante, producto, título, variante, sku, marca, tipo, talla, stock, vendidas, coste]
+  const filas = filasRaw.map((f) => [
     f.product_variant_id, f.product_id, f.product_title, f.product_variant_title, f.product_variant_sku,
     f.product_vendor, f.product_type, talla(f.product_variant_sku, f.product_variant_title),
-    n(f.ending_inventory_units), n(f.inventory_units_sold),
+    n(f.ending_inventory_units), n(f.inventory_units_sold), costes[f.product_variant_id ?? ''] ?? null,
   ]);
   return { dias: DIAS_INVENTARIO, filas, generado: new Date().toISOString() };
 }
@@ -247,7 +266,11 @@ const INV = 'starting_inventory_units, ending_inventory_units, inventory_units_s
 function buildQuery(clause: string, grano: string, where: string) {
   const compare = 'COMPARE TO previous_period WITH PERCENT_CHANGE';
   return `{
-    ${q('invTotal', `FROM inventory SHOW ${INV}, sell_through_rate ${ACTIVOS} ${clause}`)}
+    ${q('invTotal', `FROM inventory SHOW ${INV}, sell_through_rate, ending_inventory_value, ending_inventory_retail_value ${ACTIVOS} ${clause}`)}
+    ${q('margen', `FROM sales SHOW net_sales, gross_profit, net_sales_with_cost_recorded ${where} ${clause} ${compare}`)}
+    ${q('margenMarcas', `FROM sales SHOW gross_profit, net_sales_with_cost_recorded ${where} GROUP BY product_vendor ${clause} HAVING net_sales_with_cost_recorded > 0 ORDER BY gross_profit DESC LIMIT 10`)}
+    ${q('margenTipos', `FROM sales SHOW gross_profit, net_sales_with_cost_recorded ${where} GROUP BY product_type ${clause} HAVING net_sales_with_cost_recorded > 0 ORDER BY gross_profit DESC LIMIT 10`)}
+    ${q('margenProductos', `FROM sales SHOW gross_profit, net_sales_with_cost_recorded, net_items_sold ${where} GROUP BY product_id, product_title ${clause} HAVING net_sales_with_cost_recorded > 0 ORDER BY gross_profit DESC LIMIT 10`)}
     ${q('invProductos', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_id, product_title, product_vendor ${clause} ORDER BY inventory_units_sold DESC LIMIT 2000`)}
     ${q('invMarcas', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_vendor ${clause} ORDER BY inventory_units_sold DESC LIMIT 15`)}
     ${q('invTipos', `FROM inventory SHOW ${INV} ${ACTIVOS} GROUP BY product_type ${clause} ORDER BY inventory_units_sold DESC LIMIT 15`)}

@@ -28,14 +28,14 @@ function colorDe(titulo) {
   return partes.join(' / ') || '';
 }
 
-// filas: [variante, producto, título, variante, sku, marca, tipo, talla, stock, vendidas]
+// filas: [variante, producto, título, variante, sku, marca, tipo, talla, stock, vendidas, coste]
 export function variantes(filas, diasVentana) {
-  return filas.map(([id, productoId, producto, variante, sku, marca, tipo, talla, stock, vendidas]) => {
+  return filas.map(([id, productoId, producto, variante, sku, marca, tipo, talla, stock, vendidas, coste = null]) => {
     const porDia = vendidas > 0 ? vendidas / diasVentana : 0;
     return {
       id, productoId, producto: producto || 'Sin nombre', variante: variante || '', sku: sku || '',
       marca: marca || 'Sin marca', tipo: tipo || 'Sin tipo', talla, color: colorDe(variante),
-      stock, vendidas, porDia,
+      stock, vendidas, porDia, coste,
       // Días hasta agotarse al ritmo actual (null si no se vende).
       diasQuedan: porDia > 0 ? Math.max(0, stock) / porDia : null,
     };
@@ -108,4 +108,17 @@ export function textoPedido(items, semanas) {
     return `${marca}\n${lineas.join('\n')}`;
   });
   return `Pedido para ${semanas} semanas\n\n${bloques.join('\n\n')}`;
+}
+
+// Coste estimado de un pedido con el coste por artículo de Shopify.
+export function costePedido(items, semanas) {
+  let total = 0;
+  let conCoste = 0;
+  for (const v of items) {
+    if (v.coste > 0) {
+      total += v.coste * aPedir(v, semanas);
+      conCoste++;
+    }
+  }
+  return { total, conCoste, variantes: items.length };
 }

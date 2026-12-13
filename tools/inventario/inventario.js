@@ -7,7 +7,7 @@
 import { hasSession, isConfigured, callFunction } from '../../app/js/supabase.js';
 import { load, save } from '../../app/js/storage.js';
 import { loadStyles, copyWithFeedback } from '../../app/js/ui.js';
-import { AJUSTES_POR_DEFECTO, variantes, analizar, aPedir, textoPedido } from './calculo.js';
+import { AJUSTES_POR_DEFECTO, variantes, analizar, aPedir, textoPedido, costePedido } from './calculo.js';
 
 const CACHE_KEY = 'inventario-datos';
 const AJUSTES_KEY = 'inventario-ajustes';
@@ -21,6 +21,7 @@ const OPCIONES = {
 
 const entero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const fEnt = (v) => entero.format(v);
+const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 
 function h(tag, cls, text) {
   const n = document.createElement(tag);
@@ -186,6 +187,10 @@ export async function mount(container) {
       cifra('Agotadas que se vendían', fEnt(r.agotados.length), 'variantes'),
       cifra('Unidades a pedir', fEnt(unidades), `para ${ajustes.semanas} semanas`),
     );
+    const cp = costePedido(paraPedir, ajustes.semanas);
+    if (cp.conCoste > 0) {
+      $('[data-cifras]').append(cifra('Coste del pedido', eur.format(cp.total), cp.conCoste < cp.variantes ? `solo ${fEnt(cp.conCoste)} de ${fEnt(cp.variantes)} variantes tienen coste` : 'a coste por artículo'));
+    }
 
     const vistas = [
       ['acabando', 'Se está acabando', r.acabando.length],

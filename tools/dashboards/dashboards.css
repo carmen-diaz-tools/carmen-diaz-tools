@@ -122,3 +122,4 @@
   border: 1px solid var(--linea); border-radius: var(--radio);
   background: var(--blanco); color: var(--texto); font: inherit; font-size: 16px;
 }
+.dash-aviso { margin: 0; font-size: .85rem; color: var(--aviso); }

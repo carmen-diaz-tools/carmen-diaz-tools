@@ -37,7 +37,7 @@ La app no habla con Shopify directamente: la clave de la app de Shopify ("Carmen
 - **Se está acabando**: variante con ventas en los últimos 60 días y menos de 14 días de stock a ese ritmo, o con 1 unidad o menos. Un número fijo de unidades no sirve solo: 3 unidades de algo que vende 1 al mes es tranquilo y de algo que vende 1 al día es urgente. Los dos límites se cambian en la herramienta.
 - **Pedido sugerido** = lo que se vende en N semanas menos el stock, mínimo 1.
 - **Tallas**: se leen del título de la variante ("Negro / 100C") y, si no, del SKU, porque los SKU antiguos recortaban la talla (110C quedaba en 10C). La misma lógica está en la función de Supabase y en `tools/inventario/calculo.js`: si se cambia una, hay que cambiar la otra.
-- **Margen y beneficio** no se muestran: casi ningún producto tiene el coste por artículo puesto en Shopify.
+- **Margen y beneficio**: Shopify solo los calcula con las ventas de productos que tienen "Coste por artículo". Por eso el panel enseña qué parte de las ventas tiene coste y avisa si es menos del 80 %; en diciembre de 2026 casi ningún producto lo tenía y se iban a rellenar. El coste del pedido en Inventario usa ese mismo coste y dice cuántas variantes lo tienen.
 
 ## Pendiente
 - Confirmar con la impresora cómo trata iPrint&Label la imagen compartida: escala y rojo en DK-22251.

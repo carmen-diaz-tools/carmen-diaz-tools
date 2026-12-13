@@ -168,6 +168,7 @@ export async function mount(container) {
         ${seccion('ventas', 'Ventas')}
         ${seccion('productos', 'Productos más vendidos')}
         ${seccion('rendimiento', 'Rendimiento de productos', 'Stock de productos activos; no depende del canal elegido')}
+        ${seccion('margen', 'Margen y beneficio', 'Solo cuenta las ventas de productos con el coste puesto en Shopify')}
         ${seccion('marcas', 'Ventas por marca y por tipo de producto')}
         ${seccion('cuando', '¿Cuándo se vende?')}
         ${seccion('desglose', 'Descuentos y devoluciones')}
@@ -265,6 +266,7 @@ export async function mount(container) {
     panel('ventas', pintarVentas);
     panel('productos', pintarProductos);
     panel('rendimiento', pintarRendimiento);
+    panel('margen', pintarMargen);
     panel('marcas', pintarMarcas);
     panel('cuando', pintarCuando);
     panel('desglose', pintarDesglose);
@@ -415,6 +417,8 @@ export async function mount(container) {
       cifra('Ritmo de venta', r.total.ritmo === null ? '—' : fPct(r.total.ritmo)),
       cifra('Unidades vendidas', fEnt(r.total.vendidas)),
       cifra('Unidades en stock', fEnt(r.total.stock)),
+      ...(r.total.valorVenta ? [cifra('Stock a precio de venta', fEur(r.total.valorVenta))] : []),
+      ...(r.total.valorCoste ? [cifra('Stock a coste', fEur(r.total.valorCoste), undefined)] : []),
     );
     c.append(cifras, h('p', 'ayuda', `"Días en venderse" es el stock medio entre lo que se vende al día en el periodo (${r.dias} días): cuánto tarda de media en salir una prenda. Menos días es mejor. "Ritmo de venta" es qué parte del stock se ha vendido.`));
 
@@ -474,6 +478,54 @@ export async function mount(container) {
       barList(l, { items: r.parado.map((x) => ({ name: x.nombre ?? 'Sin nombre', value: x.valor, detail: `${x.marca ?? 'Sin marca'} · ${fEnt(x.stock)} unidades` })), color: COLOR.stock, format: fEur });
       c.append(dataTable(['Producto', 'Marca', 'Unidades', 'Valor (PVP)'], r.parado.map((x) => [x.nombre ?? '—', x.marca ?? '—', fEnt(x.stock), fEur(x.valor)])));
     }
+  }
+
+  function pintarMargen(c, t) {
+    const r = t.margen?.rows?.[0];
+    if (!r) return c.append(vacio('Shopify no ha devuelto datos de margen.'));
+    const neto = num(r.net_sales);
+    const conCoste = num(r.net_sales_with_cost_recorded);
+    const beneficio = num(r.gross_profit);
+    if (!(conCoste > 0)) {
+      c.append(vacio('Ninguna venta de este periodo tiene coste: rellena el "Coste por artículo" de los productos en Shopify y aquí saldrán el margen y el beneficio.'));
+      return;
+    }
+    const cobertura = neto > 0 ? conCoste / neto : 0;
+    const margenAnt = num(r.comparison_net_sales_with_cost_recorded__previous_period) > 0
+      ? num(r.comparison_gross_profit__previous_period) / num(r.comparison_net_sales_with_cost_recorded__previous_period) : null;
+    const margen = beneficio / conCoste;
+    const cifras = h('div', 'dash-cifras');
+    cifras.append(
+      cifra('Beneficio bruto', fEur(beneficio), pct(r.percent_change_gross_profit__previous_period), fEur(num(r.comparison_gross_profit__previous_period))),
+      cifra('Margen', fPct(margen), margenAnt === null ? null : (margen - margenAnt) / Math.abs(margenAnt || 1) * 100, margenAnt === null ? undefined : fPct(margenAnt)),
+      cifra('Ventas con coste', fPct(cobertura, 0)),
+    );
+    c.append(cifras);
+    c.append(h('p', cobertura < 0.8 ? 'dash-aviso' : 'ayuda', cobertura < 0.8
+      ? `Solo el ${fPct(cobertura, 0)} de las ventas (${fEur(conCoste)} de ${fEur(neto)}) tiene coste: el beneficio es solo de esa parte. Irá siendo más completo según se rellenen costes.`
+      : 'Beneficio bruto = ventas netas menos el coste de lo vendido. Margen = beneficio entre ventas.'));
+
+    const color = filtros.canal === 'online' ? COLOR.online : COLOR.pos;
+    const lista = (titulo, columna, tabla, campo, sinNombre) => {
+      const filas = (tabla?.rows ?? []).filter((x) => num(x.net_sales_with_cost_recorded) > 0);
+      const b = h('div');
+      b.append(subtitulo(titulo));
+      if (!filas.length) { b.append(vacio()); return b; }
+      const l = h('div');
+      b.append(l);
+      const items = filas.map((x) => {
+        const g = num(x.gross_profit);
+        const m = g / num(x.net_sales_with_cost_recorded);
+        return { name: x[campo] || sinNombre, value: Math.max(0, g), real: g, margen: m, ventas: num(x.net_sales_with_cost_recorded), uds: x.net_items_sold, detail: `Margen ${fPct(m)} · ventas con coste ${fEur(num(x.net_sales_with_cost_recorded))}` };
+      });
+      barList(l, { items, color, format: fEur });
+      b.append(dataTable([columna, 'Beneficio', 'Margen', 'Ventas con coste'], items.map((i) => [i.name, fEur(i.real), fPct(i.margen), fEur(i.ventas)])));
+      return b;
+    };
+    c.append(lista('Productos que más beneficio dejan', 'Producto', t.margenProductos, 'product_title', 'Sin nombre'));
+    const dos = h('div', 'dash-dos');
+    dos.append(lista('Por marca', 'Marca', t.margenMarcas, 'product_vendor', 'Sin marca'), lista('Por tipo', 'Tipo', t.margenTipos, 'product_type', 'Sin tipo'));
+    c.append(dos);
   }
 
   function pintarMarcas(c, t) {
