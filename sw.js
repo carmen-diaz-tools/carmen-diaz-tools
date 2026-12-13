@@ -1,9 +1,14 @@
 // Service worker: permite abrir la app sin conexión.
 // Estrategia "red primero": con internet siempre se carga la última versión;
 // sin internet se usa la copia guardada.
-// Si añades archivos nuevos, inclúyelos en ASSETS y sube VERSION.
+// Si añades archivos nuevos, inclúyelos en ASSETS. Con cada publicación, sube
+// VERSION aquí y APP_VERSION en app/js/config.js (se ve al pie del inicio).
+//
+// GitHub Pages deja guardar cada archivo 10 minutos (max-age=600). Para que una
+// publicación llegue al momento, se pregunta siempre al servidor ("no-cache"):
+// si no ha cambiado contesta 304 y no se descarga nada.
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `cd-tools-${VERSION}`;
 
 const ASSETS = [
@@ -41,7 +46,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  const fresh = ASSETS.map((url) => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -57,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
 
   event.respondWith(
-    fetch(request)
+    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

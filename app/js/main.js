@@ -4,6 +4,7 @@ import { TOOLS, findTool } from './tools.js';
 import { isConfigured, hasSession, sessionEmail } from './supabase.js';
 import { askConnect, SKIP_KEY } from './conexion.js';
 import { load } from './storage.js';
+import { APP_VERSION } from './config.js';
 
 const root = document.getElementById('app');
 let cleanup = null;
@@ -28,7 +29,7 @@ function renderHome() {
           </a>`).join('')}
       </nav>
       ${conexionHtml()}
-      <p class="pie">Lencería Carmen Díaz · Valdemoro</p>
+      <p class="pie">Lencería Carmen Díaz · Valdemoro · versión ${APP_VERSION}</p>
     </main>`;
   root.querySelector('[data-salir]').addEventListener('click', () => {
     lock();
@@ -91,7 +92,19 @@ async function start() {
 }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Sin modo offline:', err));
+  // Cuando se publica una versión nueva, el service worker nuevo toma el control
+  // al abrir la app; entonces se recarga una vez para usar ya los archivos nuevos.
+  // (Solo si ya había uno antes: la primera instalación no recarga.)
+  const habiaVersion = Boolean(navigator.serviceWorker.controller);
+  let recargada = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaVersion || recargada) return;
+    recargada = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update())
+    .catch((err) => console.warn('Sin modo offline:', err));
 }
 
 start();
