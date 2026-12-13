@@ -32,3 +32,4 @@ branding/**/*.jpg
 
 # Tokens de Supabase: nunca al repo
 *token*.txt
+supabase/.temp/
