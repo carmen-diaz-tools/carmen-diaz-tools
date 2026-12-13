@@ -6,6 +6,9 @@ Se instala desde el navegador ("Añadir a inicio") en Android e iOS. No hay que 
 ## Sin base de datos en la primera versión
 El catálogo vive en Shopify. Lo único que se guarda (último tipo y marca usados, tipos y marcas añadidos desde la app) va en `localStorage`, a través de `app/js/storage.js`. Si más adelante hace falta compartir datos entre dispositivos (historial de etiquetas, control de duplicados), se conectará Supabase en ese archivo, con login real y RLS para que los datos no sean públicos.
 
+## Lista compartida de tipos y marcas (Supabase)
+Los tipos y marcas añadidos desde la app se comparten entre móviles en una tabla de Supabase (`supabase/diccionario.sql`). Se usa la API REST directamente con `fetch` (`app/js/supabase.js`), sin librerías, para seguir sin dependencias. Una sola cuenta de la tienda, escrita una vez en cada móvil; el registro público está cerrado y las reglas RLS solo dejan leer y añadir con sesión, nunca cambiar ni borrar, para que no se pise un código que ya está en Shopify. Lo añadido sin conexión se guarda en el móvil y se sube después. El PIN sigue como cierre rápido del día a día.
+
 ## PIN
 El código está en un repositorio público, así que el PIN (guardado como hash) solo evita que alguien entre por casualidad. No protege datos, y ahora mismo no hay ninguno que proteger.
 

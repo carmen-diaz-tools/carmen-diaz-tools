@@ -1,7 +1,8 @@
 // Generador de etiquetas: formulario, vista previa y envío a iPrint&Label.
 import { generate, validate, parse } from '../sku/sku.js';
 import { HANDOFF_KEY } from '../sku/generador-sku.js';
-import { OTRO, loadDicts, fillSelects as fillDictSelects, codeFromName, rememberCode, skuExplained } from '../sku/diccionarios.js';
+import { OTRO, loadDicts, fillSelects as fillDictSelects, newCodeHtml, setupNewCode, newCodeProblem, skuExplained } from '../sku/diccionarios.js';
+import { normalize } from '../sku/sku.js';
 import { renderLabel, loadLogo, canvasToBlob, parsePrice, ROLLS } from './label-render.js';
 import { load, save } from '../../app/js/storage.js';
 import { messages, loadStyles, copyWithFeedback } from '../../app/js/ui.js';
@@ -78,14 +79,7 @@ export async function mount(container) {
                   <select id="genMarca"></select>
                 </div>
               </div>
-              <div class="fila" data-nuevo="tipo" hidden>
-                <div class="campo"><label for="nuevoTipoNombre">Nombre del tipo nuevo</label><input id="nuevoTipoNombre" placeholder="Body"></div>
-                <div class="campo"><label for="nuevoTipoCodigo">Código (3 letras)</label><input id="nuevoTipoCodigo" class="mono" maxlength="3" placeholder="BOD"></div>
-              </div>
-              <div class="fila" data-nuevo="marca" hidden>
-                <div class="campo"><label for="nuevaMarcaNombre">Nombre de la marca nueva</label><input id="nuevaMarcaNombre" placeholder="Marca"></div>
-                <div class="campo"><label for="nuevaMarcaCodigo">Código (3 letras)</label><input id="nuevaMarcaCodigo" class="mono" maxlength="3" placeholder="MAR"></div>
-              </div>
+              ${newCodeHtml()}
               <div class="campo">
                 <label for="genModelo">Modelo</label>
                 <input id="genModelo" autocomplete="off" placeholder="Maite">
@@ -192,6 +186,15 @@ export async function mount(container) {
   }
   fillSelects();
 
+  // Un tipo o marca nuevo con un código que ya es de otro: el SKU sería engañoso.
+  function nuevoCodigoProblema() {
+    const t = state.gen.tipo === OTRO && state.nuevoTipo.codigo.length === 3
+      ? newCodeProblem(dicts, 'tipos', normalize(state.nuevoTipo.codigo), state.nuevoTipo.nombre) : null;
+    const m = state.gen.marca === OTRO && state.nuevaMarca.codigo.length === 3
+      ? newCodeProblem(dicts, 'marcas', normalize(state.nuevaMarca.codigo), state.nuevaMarca.nombre) : null;
+    return t || m;
+  }
+
   // ---------- Cálculo del código a imprimir
   function codigoActual() {
     const msgs = [];
@@ -227,6 +230,8 @@ export async function mount(container) {
         // Un tipo o marca nuevo aún no está en el diccionario: no hace falta avisar.
         const avisos = state.gen.tipo === OTRO || state.gen.marca === OTRO ? [] : r.avisos;
         if (r.errores.length) msgs.push(['ok', `${r.errores.join(' · ')}.`]);
+        const choque = nuevoCodigoProblema();
+        if (choque) { msgs.push(['error', choque]); return { codigo: '', sku: '', msgs }; }
         avisos.forEach((a) => msgs.push(['aviso', a]));
         sku = r.sku;
       }
@@ -353,22 +358,7 @@ export async function mount(container) {
   bind('#genModelo', (v) => { state.gen.modelo = v; });
   bind('#genTalla', (v) => { state.gen.talla = v; });
   bind('#genColor', (v) => { state.gen.color = v; });
-  bind('#nuevoTipoNombre', (v) => {
-    state.nuevoTipo.nombre = v;
-    if (!$('#nuevoTipoCodigo').dataset.tocado) {
-      state.nuevoTipo.codigo = codeFromName(v);
-      $('#nuevoTipoCodigo').value = state.nuevoTipo.codigo;
-    }
-  });
-  bind('#nuevoTipoCodigo', (v) => { state.nuevoTipo.codigo = codeFromName(v); $('#nuevoTipoCodigo').dataset.tocado = '1'; });
-  bind('#nuevaMarcaNombre', (v) => {
-    state.nuevaMarca.nombre = v;
-    if (!$('#nuevaMarcaCodigo').dataset.tocado) {
-      state.nuevaMarca.codigo = codeFromName(v);
-      $('#nuevaMarcaCodigo').value = state.nuevaMarca.codigo;
-    }
-  });
-  bind('#nuevaMarcaCodigo', (v) => { state.nuevaMarca.codigo = codeFromName(v); $('#nuevaMarcaCodigo').dataset.tocado = '1'; });
+  const commitNuevos = setupNewCode({ container, state, dicts, refresh: () => { fillSelects(); update(); } });
   $('#genTipo').addEventListener('change', (e) => { state.gen.tipo = e.target.value; update(); });
   $('#genMarca').addEventListener('change', (e) => { state.gen.marca = e.target.value; update(); });
 
@@ -381,19 +371,10 @@ export async function mount(container) {
     });
   }
 
-  // Guarda en este dispositivo los tipos o marcas nuevos para la próxima vez.
+  // Añade a la lista los tipos o marcas nuevos y recuerda los últimos usados.
   function recordarNuevos() {
-    let cambia = false;
-    if (state.gen.tipo === OTRO && rememberCode(dicts, 'tipos', state.nuevoTipo.codigo, state.nuevoTipo.nombre)) {
-      state.gen.tipo = state.nuevoTipo.codigo;
-      cambia = true;
-    }
-    if (state.gen.marca === OTRO && rememberCode(dicts, 'marcas', state.nuevaMarca.codigo, state.nuevaMarca.nombre)) {
-      state.gen.marca = state.nuevaMarca.codigo;
-      cambia = true;
-    }
-    if (cambia) fillSelects();
     if (state.tieneCodigo === 'no' && state.origen === 'generar') {
+      commitNuevos();
       save('ultimo', { tipo: state.gen.tipo, marca: state.gen.marca });
     }
   }

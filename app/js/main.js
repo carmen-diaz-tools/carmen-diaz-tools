@@ -1,6 +1,9 @@
 // Arranque: PIN -> inicio -> herramienta (router por #hash).
 import { isUnlocked, askPin, lock } from './pin.js';
 import { TOOLS, findTool } from './tools.js';
+import { isConfigured, hasSession, sessionEmail } from './supabase.js';
+import { askConnect, SKIP_KEY } from './conexion.js';
+import { load } from './storage.js';
 
 const root = document.getElementById('app');
 let cleanup = null;
@@ -24,12 +27,28 @@ function renderHome() {
             <div><strong>${escapeHtml(t.nombre)}</strong><span>${escapeHtml(t.descripcion)}</span></div>
           </a>`).join('')}
       </nav>
+      ${conexionHtml()}
       <p class="pie">Lencería Carmen Díaz · Valdemoro</p>
     </main>`;
   root.querySelector('[data-salir]').addEventListener('click', () => {
     lock();
     start();
   });
+  root.querySelector('[data-conectar]')?.addEventListener('click', async () => {
+    await askConnect(root);
+    renderHome();
+  });
+}
+
+// Aviso en el inicio según si el móvil comparte la lista de tipos y marcas.
+function conexionHtml() {
+  if (!isConfigured()) return '';
+  if (hasSession()) return `<p class="pie conexion-estado">Conectado con la tienda (${escapeHtml(sessionEmail() ?? '')})</p>`;
+  return `
+    <div class="tarjeta conexion-aviso">
+      <p>Este móvil no está conectado con la tienda: los tipos y marcas nuevos solo se guardan aquí.</p>
+      <button type="button" class="btn btn-secundario" data-conectar>Conectar</button>
+    </div>`;
 }
 
 async function renderTool(tool) {
@@ -65,6 +84,8 @@ function route() {
 async function start() {
   window.removeEventListener('hashchange', route);
   if (!isUnlocked()) await askPin(root);
+  // Primera vez en este móvil: conectar con la cuenta de la tienda.
+  if (isConfigured() && !hasSession() && !(Number(load(SKIP_KEY, 0)) > Date.now())) await askConnect(root);
   window.addEventListener('hashchange', route);
   route();
 }

@@ -11,3 +11,12 @@ export const PIN_LENGTH = 6;
 export const PIN_REMEMBER_DAYS = 30;
 
 export const APP_NAME = 'Carmen Díaz · Herramientas';
+
+// Base de datos compartida (Supabase): lista de tipos y marcas común a todos
+// los móviles. Pasos para crearla en docs/supabase.md.
+// La clave "anon"/"publishable" es pública por diseño: lo que protege los datos
+// es el inicio de sesión con la cuenta de la tienda y las reglas (RLS) de la
+// base de datos. Nunca pongas aquí la clave "service_role" ni la "secret".
+// Mientras estén vacías, cada móvil guarda su propia lista.
+export const SUPABASE_URL = 'https://vrijvqnrupeydqehofzb.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_ChRB3ETOv6xjkDwduU3vig_8RoqJzH4';

@@ -85,9 +85,13 @@ Antes de nada, el móvil y la impresora tienen que estar en la **misma wifi** de
 
 ## 5. Tipos y marcas
 
-En el desplegable de tipo o marca elige **Otro…**, escribe el nombre y la app propone un código de 3 letras. Se queda guardado **en ese móvil**.
+En el desplegable de tipo o marca elige **Otro…**, escribe el nombre (por ejemplo **Body**) y la app propone un código de 3 letras (`BOD`). Pulsa **Añadir a la lista** y ya aparece en el desplegable. Si generas la etiqueta o copias el SKU sin pulsar el botón, se añade igualmente.
 
-Para añadirlo para todos, edita en GitHub [`data/tipos.json`](data/tipos.json) o [`data/marcas.json`](data/marcas.json): abre el archivo, pulsa el lápiz y añade una línea como `"BOD": "Body",`.
+- Si el móvil está **conectado con la tienda**, el tipo nuevo aparece en **todos los móviles**. Si en ese momento no hay internet, se comparte solo en cuanto vuelva la conexión.
+- Si no está conectado, se queda **solo en ese móvil**. En el inicio sale un aviso con el botón **Conectar**.
+- La app no deja usar un código que ya es de otro tipo (por ejemplo `BRA` es Braga), ni repetir un nombre que ya está en la lista.
+
+Desde la app solo se puede añadir. Para corregir o borrar uno, ver [`docs/supabase.md`](docs/supabase.md).
 
 ## 6. Reglas del SKU
 
@@ -115,6 +119,7 @@ Se quitan tildes y espacios. Los SKU antiguos (`SUJ-SEL-BLA-90C-BLA`) siguen val
 - `PIN=xxxxxx node scripts/screenshots.js` (con el servidor arrancado) → prueba de extremo a extremo en Edge sin ventana y capturas en `docs/capturas/`.
 - Cambiar el PIN: `node scripts/pin-hash.js 123456` y pega el resultado en [`app/js/config.js`](app/js/config.js).
 - Regenerar logo e iconos desde la carpeta [`branding/`](branding/LEEME.txt): `powershell -ExecutionPolicy Bypass -File scripts/build-assets.ps1`.
+- Lista compartida de tipos y marcas (Supabase): pasos en [`docs/supabase.md`](docs/supabase.md); tabla en [`supabase/diccionario.sql`](supabase/diccionario.sql).
 - Añadir una herramienta: ver [`app/js/tools.js`](app/js/tools.js).
 - Decisiones de diseño: [`docs/decisiones.md`](docs/decisiones.md).
 

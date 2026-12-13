@@ -26,3 +26,8 @@
 .generador-sku { display: flex; flex-direction: column; gap: 16px; max-width: 640px; margin: 0 auto; }
 .generador-sku [data-bloque] { display: flex; flex-direction: column; gap: 12px; }
 .generador-sku .sku-linea code { font-size: 1.25rem; }
+
+/* Bloques "Otro tipo" / "Otra marca" */
+.nuevo-codigo { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--fondo); }
+.nuevo-codigo .btn { align-self: flex-start; }
+.mensajes:empty { display: none; }

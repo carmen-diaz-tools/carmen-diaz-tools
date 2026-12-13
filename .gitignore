@@ -29,3 +29,6 @@ tmp/
 # Los PDF y el JPG de imprenta se quedan en local.
 branding/**/*.pdf
 branding/**/*.jpg
+
+# Tokens de Supabase: nunca al repo
+*token*.txt

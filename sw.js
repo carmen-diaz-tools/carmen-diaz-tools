@@ -3,7 +3,7 @@
 // sin internet se usa la copia guardada.
 // Si añades archivos nuevos, inclúyelos en ASSETS y sube VERSION.
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `cd-tools-${VERSION}`;
 
 const ASSETS = [
@@ -17,6 +17,8 @@ const ASSETS = [
   'app/js/storage.js',
   'app/js/tools.js',
   'app/js/ui.js',
+  'app/js/supabase.js',
+  'app/js/conexion.js',
   'tools/sku/sku.js',
   'tools/sku/sku.css',
   'tools/sku/diccionarios.js',
